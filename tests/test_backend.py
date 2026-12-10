@@ -1734,3 +1734,27 @@ def test_probe_that_cannot_start_frees_the_watchdog(watchdog):
     assert watchdog._probing is False and watchdog._stall_strikes == 0
     watchdog._watchdog_tick()                                  # the next tick probes again
     assert len(FakeQProcess.instances) == 2
+
+
+def test_other_vpn_poll_never_blocks_the_gui_thread(backend, monkeypatch):
+    import threading
+    threads = []
+
+    def slow_other_vpn(active):
+        threads.append(threading.current_thread())
+        time.sleep(0.3)                                    # nmcli with NetworkManager wedged
+        return "WireGuard VPN"
+    monkeypatch.setattr(backend._bk, "other_vpn", slow_other_vpn)
+    t0 = time.monotonic()
+    backend._poll_other_vpn()
+    backend._poll_other_vpn()                              # still running: not started twice
+    assert time.monotonic() - t0 < 0.1
+    assert wait(lambda: backend.otherVpn == "WireGuard VPN")
+    assert len(threads) == 1 and threads[0] is not threading.main_thread()
+
+
+def test_async_loop_runs_plain_functions_in_its_executor(backend):
+    import threading
+    fut = backend._loop.submit(lambda x: (x * 2, threading.current_thread().name), 21)
+    value, thread = fut.result(timeout=5)
+    assert value == 42 and thread != "proton-asyncio" and thread != threading.main_thread().name

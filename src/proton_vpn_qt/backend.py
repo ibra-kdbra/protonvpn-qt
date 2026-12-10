@@ -60,8 +60,10 @@ class AsyncLoop:
     def submit(self, fn: Callable, *args, **kwargs) -> concurrent.futures.Future:
         if inspect.iscoroutinefunction(fn):
             return asyncio.run_coroutine_threadsafe(fn(*args, **kwargs), self.loop)
-        return asyncio.run_coroutine_threadsafe(
-            self.loop.run_in_executor(None, lambda: fn(*args, **kwargs)), self.loop)
+
+        async def in_executor():     # a plain function: off the loop thread too, in its executor
+            return await asyncio.get_running_loop().run_in_executor(None, lambda: fn(*args, **kwargs))
+        return asyncio.run_coroutine_threadsafe(in_executor(), self.loop)
 
     def stop(self, timeout: float = 3.0):
         """Stop the loop and wait for its thread, so nothing calls back into Qt afterwards."""
@@ -201,7 +203,8 @@ class VpnBackend(QObject):
         self._clock = QTimer(self, interval=1000, timeout=self.connectionChanged.emit)
         self._boot_timer = QTimer(self, singleShot=True, timeout=self.retryStartup)
         self._other_vpn = ""
-        self._vpn_watch = QTimer(self, interval=3000, timeout=self._check_other_vpn)
+        self._vpn_watch = QTimer(self, interval=3000, timeout=self._poll_other_vpn)
+        self._other_polling = False
         self._vpn_watch.start()
         self._gc_timer = collect_garbage_on_gui_thread(self)
         self._gc_timer.start()
@@ -657,9 +660,26 @@ class VpnBackend(QObject):
     otherVpnChanged = Signal()
     otherVpn = Property(str, lambda s: s._other_vpn, notify=otherVpnChanged)
 
+    def _proton_active(self) -> bool:
+        return self._conn.get("state") in ("connected", "connecting", "disconnecting")
+
     def _check_other_vpn(self):
-        proton_active = self._conn.get("state") in ("connected", "connecting", "disconnecting")
-        name = other_vpn(proton_active)
+        """Right now, on the GUI thread: only before a connect the user asked for."""
+        self._set_other_vpn(other_vpn(self._proton_active()))
+
+    def _poll_other_vpn(self):
+        """Every 3 s, off the GUI thread: nmcli can hang for its whole timeout when NM is wedged."""
+        if self._other_polling:
+            return
+        self._other_polling = True
+        self._run(other_vpn, self._after_poll_other_vpn, self._proton_active())
+
+    def _after_poll_other_vpn(self, fut):
+        self._other_polling = False
+        if not fut.exception():
+            self._set_other_vpn(fut.result())
+
+    def _set_other_vpn(self, name: str):
         if name != self._other_vpn:
             self._other_vpn = name
             self.otherVpnChanged.emit()
