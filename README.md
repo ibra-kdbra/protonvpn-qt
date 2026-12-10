@@ -39,8 +39,11 @@ ones the GTK app uses); no VPN logic is reimplemented.
 - **Activity**: the last 12 things the connection did (connected, stalled, reconnected on a fresh
   route, skipped a server, switched protocol, back online after N s), one click from the home screen
 - **Crash guard**: the app runs under a small supervisor that restarts it if it crashes, with the
-  window shown or hidden as it was. The tunnel belongs to NetworkManager, so a restart never
-  drops the VPN. Set `PROTON_VPN_QT_NO_GUARD=1` to run without it
+  window shown or hidden as it was, also after the kernel's out-of-memory killer. It never
+  restarts after you choose Quit, and after 5 crashes in 10 minutes it stops and tells you with a
+  desktop notification. The tunnel belongs to NetworkManager, so a restart never drops the VPN.
+  Set `PROTON_VPN_QT_NO_GUARD=1` to run without it
+- One copy per user: launching it again (menu, autostart) shows the running window
 - Title bar takes the app's own colours through KDE (seamless, keeps native shadows/snapping)
 - Settings: protocol (Smart, WireGuard, Stealth, OpenVPN...), NetShield, kill switch,
   port forwarding, VPN Accelerator, moderate NAT, IPv6, crash reports; sign out
@@ -82,8 +85,8 @@ ones the GTK app uses); no VPN logic is reimplemented.
 
 ## Install
 
-The app needs Qt 6 with PySide6 (6.7 or newer is what CI covers), Proton's Python libraries
-(`python3-proton-vpn-api-core` 6.1 or newer, `python3-proton-keyring-linux`) and a Secret Service
+The app needs Python 3.12 or newer, Qt 6 with PySide6 (6.8 or newer is what CI covers), Proton's
+Python libraries (`python3-proton-vpn-api-core` 6.x from 6.1, `python3-proton-keyring-linux`) and a Secret Service
 keyring (KWallet or gnome-keyring). It does **not** need Proton's GTK app. CI builds and installs the
 package on every family below (`.github/workflows/ci.yml`, scripts in `tools/ci/`).
 
@@ -137,6 +140,15 @@ thread Proton's library runs NetworkManager on, so it affects Proton's GTK app a
 The crash guard restarts this app within a second, and the VPN stays connected. The crash is
 still recorded in the journal (`coredumpctl list python3`).
 
+## Releases
+
+Releases are tags `vX.Y.Z` equal to `__version__` in `src/proton_vpn_qt/__init__.py` (bump it with
+`packaging/PKGBUILD*`, the `.spec` and `debian/changelog`; `tests/test_release.py` checks they
+agree). Pushing the tag runs `.github/workflows/release.yml`: each package is built, tested,
+installed and started in its distro's container, then a **draft** release appears with the
+`.pkg.tar.zst`, `.deb`, `.rpm` and `SHA256SUMS`. After publishing it, put the tarball's sum in
+`packaging/PKGBUILD` (`updpkgsums`) for the AUR.
+
 ## Staying up to date
 
 | What changes | How it is handled |
@@ -158,7 +170,7 @@ Tested with: python-proton-vpn-api-core 6.1.1, proton-vpn-gtk-app 4.19.0, PySide
   physical-server choice (Proton's library picks a random physical server).
 - `src/proton_vpn_qt/extras.py` — app preferences and recents (`~/.config/proton-vpn-qt/app.json`),
   launch-at-login entry, traffic monitor.
-- `tests/` — about 740 tests, all offline (no account, network, VPN or system changes; Proton's
+- `tests/` — about 760 tests, all offline (no account, network, VPN or system changes; Proton's
   API, NetworkManager, D-Bus and subprocesses are faked), ~3 minutes:
   `PYTHONPATH=src QT_QPA_PLATFORM=offscreen python3 -m pytest -q tests/`
   - `test_contract.py` — every Proton library function, field, state and protocol the app uses
@@ -166,7 +178,9 @@ Tested with: python-proton-vpn-api-core 6.1.1, proton-vpn-gtk-app 4.19.0, PySide
     every setting and its conflict rules, recents, profiles, every connect path, reconnect and
     failover, the stall watchdog, protocol health, other-VPN detection
   - `test_failover.py`, `test_failover_flow.py` — failover logic and the full flow end to end
-  - `test_guard.py` — the crash guard: which exits restart, the crash budget, signals, window state
+  - `test_guard.py` — the crash guard: which exits restart (OOM kill yes, Quit no), the crash
+    budget, the give-up notification, signals, window state, never importing from the current folder
+  - `test_release.py` — every packaging file states the app's version
   - `test_app.py`, `test_extras.py`, `test_splittunnel.py`, `test_mapgeo.py`, `test_logic.py`,
     `test_i18n_unit.py` — tray and start-up, config and traffic, split tunneling, map, models,
     language selection
