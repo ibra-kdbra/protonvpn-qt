@@ -25,14 +25,34 @@ QUIT = "quit"                           # the app writes this when the user quit
 PKG_ROOT = Path(__file__).resolve().parents[1]
 
 
-def window_state_file() -> Path:
-    """Where the app notes whether its window is shown ("1"/"0", or QUIT), for a restart."""
+def runtime_file(name: str) -> Path:
+    """A per-user file in the session's runtime folder (never a predictable name in a shared /tmp,
+    where another user could plant a symlink)."""
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     if runtime:
-        return Path(runtime) / f"proton-vpn-qt-{os.getuid()}.window"
-    # never a predictable name in a shared /tmp (another user could plant a symlink there)
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "proton-vpn-qt"
-    return cache / "window"
+        return Path(runtime) / f"proton-vpn-qt-{os.getuid()}.{name}"
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "proton-vpn-qt" / name
+
+
+def window_state_file() -> Path:
+    """Where the app notes whether its window is shown ("1"/"0", or QUIT), for a restart."""
+    return runtime_file("window")
+
+
+def claim_single_instance():
+    """Hold the per-user app lock (an fd to keep open), or ask the running copy to show its
+    window and return None. The kernel drops the lock when its process dies, crash or not."""
+    import fcntl
+    path = runtime_file("lock")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        runtime_file("show").write_text(str(time.time()))     # the running copy watches this file
+        return None
+    return fd
 
 
 def is_crash(code: int, stopping: bool = False) -> bool:

@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from PySide6.QtCore import QObject, Qt, QTranslator, Signal  # noqa: E402
 from PySide6.QtGui import QGuiApplication, QIcon  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon  # noqa: E402
 
 APP = QApplication.instance() or QApplication([])
@@ -586,3 +587,31 @@ def test_main_records_window_visibility_and_the_quit_for_the_crash_guard(main_en
     from proton_vpn_qt.guard import QUIT, window_state_file
     assert app_mod.main() == 0
     assert window_state_file().read_text() == QUIT      # a crash while closing is not restarted
+
+
+def test_second_launch_shows_the_running_window_instead(main_env):
+    from proton_vpn_qt import guard
+    held = guard.claim_single_instance()                 # the copy that is already running
+    try:
+        assert app_mod.main() == 0
+        assert "windows" not in main_env.seen            # never built a window of its own
+        assert guard.runtime_file("show").exists()       # asked the running copy to show itself
+    finally:
+        os.close(held)
+    assert app_mod.main() == 0 and "windows" in main_env.seen   # the lock is free again
+
+
+def test_show_request_brings_the_window_up(main_env, monkeypatch):
+    from proton_vpn_qt import guard
+    FakeTrayIcon.available = True
+    monkeypatch.setattr(sys, "argv", ["proton-vpn-qt", "--start-minimized"])
+
+    def exec_():
+        guard.runtime_file("show").write_text("1")       # what a second launch does
+        QTest.qWait(300)
+        main_env.seen["shown"] = [w for w in QGuiApplication.topLevelWindows()
+                                  if w.isVisible() and w.title() == "ProtonVPN Qt"]
+        return 0
+    main_env.exec = exec_
+    assert app_mod.main() == 0
+    assert len(main_env.seen["shown"]) == 1

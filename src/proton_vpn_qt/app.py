@@ -7,7 +7,7 @@ import signal
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QFileSystemWatcher, QUrl, Qt
 from PySide6.QtGui import QAction, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
@@ -146,6 +146,18 @@ def apply_titlebar_colors(app, mode: str):
 
 
 def main() -> int:
+    from .guard import claim_single_instance, runtime_file
+    lock = claim_single_instance()
+    if lock is None:
+        print("ProtonVPN Qt is already running: showing its window.", file=sys.stderr)
+        return 0
+    try:
+        return _run(runtime_file("show"))
+    finally:
+        os.close(lock)
+
+
+def _run(show_request) -> int:
     logging.config(filename="proton-vpn-qt")
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
@@ -207,6 +219,16 @@ def main() -> int:
     note_window(False)
 
     tray = Tray(backend, window) if QSystemTrayIcon.isSystemTrayAvailable() else None
+
+    def bring_up(_path=None):        # a second launch asked for the window (claim_single_instance)
+        window.show()
+        window.raise_()
+        window.requestActivate()
+        if str(show_request) not in watcher.files():
+            watcher.addPath(str(show_request))
+    show_request.write_text("")
+    watcher = QFileSystemWatcher([str(show_request)])
+    watcher.fileChanged.connect(bring_up)
     minimized = "--start-minimized" in sys.argv or backend.startMinimized
     if not minimized or tray is None:
         window.show()
