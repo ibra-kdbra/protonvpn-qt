@@ -18,8 +18,6 @@ jobs:
           - {name: Debian 13, image: 'debian:trixie', script: debian, experimental: false}
           - {name: Ubuntu 24.04, image: 'ubuntu:24.04', script: debian, experimental: false}
           - {name: Fedora latest, image: 'fedora:latest', script: fedora, experimental: false}
-          # Proton's Fedora 41 repo stops at api-core 0.46; this app needs 6.x. Expected red until Fedora 44+.
-          - {name: Fedora 41 (Proton repo too old), image: 'fedora:41', script: fedora, experimental: true}
     steps:
       # git first: checkout needs it in a bare container to keep the file modes
       - name: Prepare
