@@ -71,6 +71,7 @@ case $FAMILY in arch) PATTERN='*.pkg.tar.zst' ;; debian) PATTERN='*_all.deb' ;; 
 
 # ── the package ──
 if [ -n "$FROM" ]; then
+  FROM=$(cd "$FROM" && pwd)         # absolute: apt reads "dir/x.deb" as a package name
   PKG=$(find "$FROM" -maxdepth 1 -name "$PATTERN" | sort | tail -n 1)
   [ -n "$PKG" ] || die "no $PATTERN in $FROM"
   if [ -f "$FROM/SHA256SUMS" ]; then (cd "$FROM" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch in $FROM"; fi
