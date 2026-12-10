@@ -1552,7 +1552,7 @@ class VpnBackend(QObject):
         except PackageNotFoundError:
             core = "?"
         import PySide6
-        return f"Proton VPN Qt {__version__} · Proton VPN core {core} · Qt {PySide6.__version__}"
+        return f"ProtonVPN Qt {__version__} · Proton VPN core {core} · Qt {PySide6.__version__}"
 
     @Slot()
     def openLogs(self):

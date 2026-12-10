@@ -1350,7 +1350,7 @@ def test_static_lists(backend):
     langs = backend.languages
     assert langs[0]["value"] == "system" and any(l["value"] == "de" for l in langs)
     from proton_vpn_qt import __version__
-    assert backend.versionInfo.startswith(f"Proton VPN Qt {__version__} · Proton VPN core ")
+    assert backend.versionInfo.startswith(f"ProtonVPN Qt {__version__} · Proton VPN core ")
     assert "· Qt " in backend.versionInfo
 
 
