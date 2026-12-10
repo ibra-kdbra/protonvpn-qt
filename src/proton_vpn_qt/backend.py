@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import inspect
+from concurrent.futures.thread import ThreadPoolExecutor   # the submodule: on Python 3.15 the package attribute can be an unresolved lazy import
 import gc
 import threading
 import time
@@ -52,11 +54,11 @@ class AsyncLoop:
 
     def _run(self):
         asyncio.set_event_loop(self.loop)
-        self.loop.set_default_executor(concurrent.futures.ThreadPoolExecutor())
+        self.loop.set_default_executor(ThreadPoolExecutor())
         self.loop.run_forever()
 
     def submit(self, fn: Callable, *args, **kwargs) -> concurrent.futures.Future:
-        if asyncio.iscoroutinefunction(fn):
+        if inspect.iscoroutinefunction(fn):
             return asyncio.run_coroutine_threadsafe(fn(*args, **kwargs), self.loop)
         return asyncio.run_coroutine_threadsafe(
             self.loop.run_in_executor(None, lambda: fn(*args, **kwargs)), self.loop)
