@@ -1086,6 +1086,8 @@ class VpnBackend(QObject):
         if self._tick_wall and now_wall - self._tick_wall > 30:
             logger.warning(f"outage: the app was paused for {(now_wall - self._tick_wall) / 60:.0f} min "
                            f"(system asleep?) on {self._target} via {self._protocol}")
+            # strikes from before the sleep say nothing about the tunnel now: judge it afresh
+            self._stall_strikes = self._uplink_waits = 0
         self._tick_wall = now_wall
         if self._conn.get("state") != "connected" or not self.traffic.available or self._probing:
             return

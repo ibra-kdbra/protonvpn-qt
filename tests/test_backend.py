@@ -1280,10 +1280,13 @@ def test_network_change_is_not_a_cut(watchdog, monkeypatch, caplog):
     assert "TestNet" not in caplog.text and "OtherNet" not in caplog.text   # logs name no Wi-Fi
 
 
-def test_sleep_gap_is_logged(watchdog, caplog):
+def test_sleep_gap_is_logged_and_starts_the_stall_count_over(watchdog, caplog):
+    watchdog._stall_strikes, watchdog._uplink_waits = 1, 2      # from before the lid closed
     watchdog._tick_wall = time.time() - 600
     watchdog._watchdog_tick()
     assert "paused for 10 min" in caplog.text
+    assert watchdog._stall_strikes == 0 and watchdog._uplink_waits == 0
+    assert len(FakeQProcess.instances) == 1                      # and it probes right away
 
 
 def test_one_failed_probe_is_only_a_strike(watchdog, toasts):
