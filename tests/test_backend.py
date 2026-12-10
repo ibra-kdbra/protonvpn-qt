@@ -1201,7 +1201,7 @@ def test_watchdog_probe_ok_resets(watchdog):
     watchdog._stall_strikes = 1
     watchdog._watchdog_tick()
     (p,) = FakeQProcess.instances
-    assert p.started[0] == "sh" and "proton0" in p.started[1][1]
+    assert p.started == ("sh", ["-c", watchdog.PROBE, "sh", "proton0"])   # device as "$1", not in the script
     watchdog._watchdog_tick()                                  # one probe at a time
     assert len(FakeQProcess.instances) == 1
     p.finish(0)
@@ -1724,3 +1724,11 @@ def test_disconnect_while_picking_a_server_stops_the_connect(backend, monkeypatc
     assert wait(lambda: backend.connectionState == "disconnected")
     QTest.qWait(700)
     assert _connects(backend) == [] and backend._api_fake.connector.active is False
+
+
+def test_probe_that_cannot_start_frees_the_watchdog(watchdog):
+    watchdog._watchdog_tick()
+    FakeQProcess.instances[-1].fail_to_start()
+    assert watchdog._probing is False and watchdog._stall_strikes == 0
+    watchdog._watchdog_tick()                                  # the next tick probes again
+    assert len(FakeQProcess.instances) == 2

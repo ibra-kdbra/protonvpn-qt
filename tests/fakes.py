@@ -231,9 +231,12 @@ class _Sig:
 class FakeQProcess:
     """Replaces QProcess for the stall watchdog: records start(), finish(code) fires `finished`."""
     instances: list = []
+    from PySide6.QtCore import QProcess as _Real
+    ProcessError = _Real.ProcessError
 
     def __init__(self, parent=None):
         self.finished = _Sig()
+        self.errorOccurred = _Sig()
         self.started = None
         self.deleted = False
         FakeQProcess.instances.append(self)
@@ -247,6 +250,10 @@ class FakeQProcess:
     def finish(self, code):
         for f in self.finished.slots:
             f(code, 0)
+
+    def fail_to_start(self):
+        for f in self.errorOccurred.slots:
+            f(self.ProcessError.FailedToStart)
 
 
 class FakeDesktopServices:

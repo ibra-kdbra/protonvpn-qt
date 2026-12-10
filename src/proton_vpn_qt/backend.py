@@ -1052,11 +1052,12 @@ class VpnBackend(QObject):
     # "Connected" but the tunnel stopped carrying traffic -> treat it as a cut-off.
     # Probe when nothing has arrived for 12 s, and at least once a minute anyway.
     @staticmethod
-    def probe_command(dev: str = "proton0") -> str:
-        return (f"gw=$(ip -4 -o addr show dev {dev} 2>/dev/null | awk '{{split($4,a,\".\"); "
-                f"print a[1]\".\"a[2]\".0.1\"}}'); "
-                f"ping -c1 -W3 -I {dev} \"${{gw:-10.2.0.1}}\" >/dev/null 2>&1 || "
-                f"ping -c1 -W3 -I {dev} 1.1.1.1 >/dev/null 2>&1")
+    def probe_command() -> str:
+        """The probe script; the device name arrives as "$1", never pasted into the script."""
+        return ("gw=$(ip -4 -o addr show dev \"$1\" 2>/dev/null | awk '{split($4,a,\".\"); "
+                "print a[1]\".\"a[2]\".0.1\"}'); "
+                "ping -c1 -W3 -I \"$1\" \"${gw:-10.2.0.1}\" >/dev/null 2>&1 || "
+                "ping -c1 -W3 -I \"$1\" 1.1.1.1 >/dev/null 2>&1")
 
     PROBE = probe_command.__func__()
 
@@ -1085,7 +1086,16 @@ class VpnBackend(QObject):
         self._probing = True
         p = QProcess(self)
         p.finished.connect(lambda code, _st, p=p: self._probe_done(code, p))
-        p.start("sh", ["-c", self.probe_command(self.traffic.device_name)])
+        p.errorOccurred.connect(lambda err, p=p: self._probe_failed_to_start(err, p))
+        p.start("sh", ["-c", self.PROBE, "sh", self.traffic.device_name])
+
+    def _probe_failed_to_start(self, err, proc):
+        """No `finished` comes after FailedToStart: free the watchdog. No strike: nothing was tested."""
+        from PySide6.QtCore import QProcess
+        if err == QProcess.ProcessError.FailedToStart:
+            logger.warning("tunnel probe could not start (sh missing?); stall detection is off")
+            proc.deleteLater()
+            self._probing = False
 
     def _probe_done(self, code: int, proc):
         proc.deleteLater()
