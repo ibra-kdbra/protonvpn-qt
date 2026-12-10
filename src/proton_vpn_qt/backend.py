@@ -249,7 +249,8 @@ class VpnBackend(QObject):
             self.busyChanged.emit()
 
     def _set_error(self, msg: str):
-        logger.warning(f"UI error: {msg}")
+        if msg:                                  # "" is the UI clearing it, not an error
+            logger.warning(f"UI error: {msg}")
         self._error = msg
         self.errorChanged.emit()
 

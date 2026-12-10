@@ -29,6 +29,8 @@ package() {
   install -d "$pkgdir$site"
   cp -r src/proton_vpn_qt "$pkgdir$site/"
   find "$pkgdir$site" -name __pycache__ -prune -exec rm -rf {} +
+  # packaged bytecode, owned by the package: nothing is left behind when it is removed
+  python -m compileall -q -s "$pkgdir" -p / "$pkgdir$site/proton_vpn_qt"
   install -Dm755 packaging/proton-vpn-qt "$pkgdir/usr/bin/proton-vpn-qt"
   install -Dm644 packaging/proton-vpn-qt.desktop "$pkgdir/usr/share/applications/proton-vpn-qt.desktop"
   install -Dm644 src/proton_vpn_qt/assets/icons/app.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/proton-vpn-qt.svg"

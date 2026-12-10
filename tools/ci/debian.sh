@@ -3,7 +3,7 @@
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 printf 'Acquire::Retries "5";\nAcquire::http::Pipeline-Depth "0";\n' > /etc/apt/apt.conf.d/80retries
-apt_install() { for try in 1 2 3; do apt-get install -y --fix-missing "$@" && return 0; done; return 1; }
+apt_install() { for _ in 1 2 3; do apt-get install -y --fix-missing "$@" && return 0; done; return 1; }
 apt-get update
 apt_install wget ca-certificates gnupg dbus python3-pytest \
   dpkg-dev debhelper dh-python fakeroot
@@ -31,5 +31,3 @@ mkdir -p /run/dbus && dbus-daemon --system --fork 2>/dev/null || true  # libnm w
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen $PY -m pytest -q tests/
 dpkg-buildpackage -us -uc -b -d   # -d: no compiler needed for an arch-all python package
 mkdir -p dist && cp ../proton-vpn-qt_*_all.deb dist/
-apt_install ./dist/proton-vpn-qt_*_all.deb
-tools/ci/smoke.sh $PY

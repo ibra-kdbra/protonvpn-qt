@@ -1,8 +1,9 @@
 #!/bin/sh
 # After the package is installed: import the installed copy (not the checkout) and start the app
-# offscreen for a few seconds. "$1" is the python to use (a venv python on Ubuntu 24.04).
+# offscreen for a few seconds, through the installed launcher and the crash guard.
 set -eu
-PY=${1:-python3}
+PY=python3
+[ -x /opt/proton-vpn-qt/venv/bin/python3 ] && PY=/opt/proton-vpn-qt/venv/bin/python3   # Ubuntu 24.04
 cd /
 export QT_QPA_PLATFORM=offscreen
 "$PY" -c 'import proton_vpn_qt.backend as b; print("installed at", b.__file__); assert b.__file__.startswith("/usr/"), b.__file__'
@@ -14,15 +15,10 @@ test -f /usr/share/icons/hicolor/scalable/apps/proton-vpn-qt.svg
 # Service needs; no account or network involved).
 # Runs as a normal user: gnome-keyring refuses to start as root in a container.
 id smoke >/dev/null 2>&1 || useradd -m smoke
-if [ "$PY" != python3 ]; then
-  # Ubuntu 24.04: PySide6 lives in a venv; put it where the launcher looks (as the README says)
-  d=/home/smoke/.local/share/proton-vpn-qt
-  install -d -o smoke "$d" && ln -sfn "$(dirname "$(dirname "$PY")")" "$d/venv"
-fi
 # what logind provides on a desktop (Proton's libraries write there)
-U=$(id -u smoke); install -d -m700 -o smoke /run/user/$U
+U=$(id -u smoke); install -d -m700 -o smoke /run/user/"$U"
 rc=0
-runuser -u smoke -- env XDG_RUNTIME_DIR=/run/user/$U timeout 20 dbus-run-session -- sh -c '
+runuser -u smoke -- env XDG_RUNTIME_DIR=/run/user/"$U" timeout 20 dbus-run-session -- sh -c '
   echo "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
   timeout 8 /usr/bin/proton-vpn-qt' >/tmp/smoke.log 2>&1 || rc=$?
 cat /tmp/smoke.log

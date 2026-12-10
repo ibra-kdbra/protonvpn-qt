@@ -1,0 +1,5 @@
+#!/bin/sh
+# Python writes __pycache__ next to the modules when root runs the app; remove it with them.
+set -e
+rm -rf /usr/lib/python3/dist-packages/proton_vpn_qt
+#DEBHELPER#

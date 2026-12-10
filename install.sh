@@ -1,0 +1,132 @@
+#!/bin/sh
+# ProtonVPN Qt installer for Arch, Debian/Ubuntu and Fedora (and their derivatives).
+#
+#   curl -fsSL https://raw.githubusercontent.com/ibra-kdbra/protonvpn-qt/main/install.sh | sh
+#   wget -qO-  https://raw.githubusercontent.com/ibra-kdbra/protonvpn-qt/main/install.sh | sh
+#
+# Options (after `sh -s --` when piped):  --uninstall   remove the app (Proton's libraries stay)
+#                                         --version X   install release X instead of the latest
+#                                         --from DIR    use packages from DIR (offline, testing)
+# It adds Proton's package repository where the distro needs it, installs the release package
+# with the system package manager after checking it against the release's SHA256SUMS, and on
+# Ubuntu 24.04 (no PySide6 package) puts PySide6 in /opt/proton-vpn-qt/venv.
+set -eu
+
+REPO=ibra-kdbra/protonvpn-qt
+PROTON_DEB=protonvpn-stable-release_1.0.10_all.deb
+PROTON_DEB_SHA256=c8a9fffb4ebdd63db08ce7f11c9b0ac394064ae6a210feb9ab63a0f7d8d060a7
+VENV=/opt/proton-vpn-qt/venv
+
+say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+ACTION=install VERSION="" FROM=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --uninstall) ACTION=uninstall ;;
+    --version) VERSION=${2:?--version needs a value}; shift ;;
+    --from) FROM=${2:?--from needs a directory}; shift ;;
+    -h|--help) sed -n '2,13p' "$0" 2>/dev/null || true; exit 0 ;;
+    *) die "unknown option: $1" ;;
+  esac
+  shift
+done
+
+if [ "$(id -u)" = 0 ]; then SUDO=""
+elif command -v sudo >/dev/null; then SUDO=sudo
+else die "run as root or install sudo"; fi
+
+fetch() {  # fetch URL FILE
+  if command -v curl >/dev/null; then curl -fsSL --retry 3 -o "$2" "$1"
+  elif command -v wget >/dev/null; then wget -q -O "$2" "$1"
+  else die "needs curl or wget"; fi
+}
+
+[ -r /etc/os-release ] || die "cannot tell the distribution (/etc/os-release missing)"
+# shellcheck source=/dev/null
+. /etc/os-release
+case " ${ID:-} ${ID_LIKE:-} " in
+  *" arch "*) FAMILY=arch ;;
+  *" fedora "*) FAMILY=fedora ;;
+  *" debian "*|*" ubuntu "*) FAMILY=debian ;;
+  *) die "unsupported distribution '${ID:-?}': Arch, Debian/Ubuntu or Fedora families only" ;;
+esac
+
+if [ "$ACTION" = uninstall ]; then
+  say "Removing ProtonVPN Qt"
+  case $FAMILY in
+    arch) $SUDO pacman -Rns --noconfirm proton-vpn-qt ;;
+    debian) $SUDO apt-get remove -y proton-vpn-qt ;;
+    fedora) $SUDO dnf remove -y proton-vpn-qt ;;
+  esac
+  $SUDO rm -rf "$(dirname "$VENV")"
+  say "Done. Your settings stay in ~/.config/proton-vpn-qt; Proton's libraries stay installed."
+  exit 0
+fi
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+
+case $FAMILY in arch) PATTERN='*.pkg.tar.zst' ;; debian) PATTERN='*_all.deb' ;; fedora) PATTERN='*.noarch.rpm' ;; esac
+
+# ── the package ──
+if [ -n "$FROM" ]; then
+  PKG=$(find "$FROM" -maxdepth 1 -name "$PATTERN" | sort | tail -n 1)
+  [ -n "$PKG" ] || die "no $PATTERN in $FROM"
+  if [ -f "$FROM/SHA256SUMS" ]; then (cd "$FROM" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch in $FROM"; fi
+else
+  say "Finding the ${VERSION:+$VERSION }release"
+  API=https://api.github.com/repos/$REPO/releases/${VERSION:+tags/v${VERSION#v}}
+  [ -n "$VERSION" ] || API=${API}latest
+  fetch "$API" "$TMP/release.json"
+  urls=$(grep -o '"browser_download_url": *"[^"]*"' "$TMP/release.json" | sed 's/.*"\(https[^"]*\)"/\1/')
+  url=$(printf '%s\n' "$urls" | grep -E "$(printf '%s' "$PATTERN" | sed 's/\./\\./g; s/\*/.*/g')\$" | head -n 1)
+  sums=$(printf '%s\n' "$urls" | grep '/SHA256SUMS$' | head -n 1)
+  [ -n "$url" ] && [ -n "$sums" ] || die "the release has no $PATTERN package or no SHA256SUMS"
+  PKG=$TMP/$(basename "$url")
+  say "Downloading $(basename "$url")"
+  fetch "$url" "$PKG"
+  fetch "$sums" "$TMP/SHA256SUMS"
+  (cd "$TMP" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch: refusing to install"
+fi
+
+# ── Proton's libraries and the app ──
+case $FAMILY in
+  arch)
+    say "Installing (Proton's libraries come from Arch's own repositories)"
+    $SUDO pacman -U --noconfirm --needed "$PKG" ||
+      die "pacman could not install it; bring the system up to date (sudo pacman -Syu) and run this again"
+    ;;
+  debian)
+    export DEBIAN_FRONTEND=noninteractive
+    if ! grep -rqs repo.protonvpn.com /etc/apt/sources.list /etc/apt/sources.list.d/; then
+      say "Adding Proton's apt repository"
+      fetch "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/$PROTON_DEB" "$TMP/$PROTON_DEB"
+      echo "$PROTON_DEB_SHA256  $TMP/$PROTON_DEB" | sha256sum -c - >/dev/null || die "Proton's repository package failed its checksum"
+      $SUDO dpkg -i "$TMP/$PROTON_DEB" >/dev/null
+    fi
+    $SUDO apt-get update -qq
+    say "Installing"
+    $SUDO apt-get install -y "$PKG"
+    if ! python3 -c 'import PySide6.QtQuick' 2>/dev/null; then
+      say "No PySide6 package here (Ubuntu 24.04): installing it into $VENV"
+      $SUDO apt-get install -y python3-venv libegl1 libgl1 libxkbcommon0 libfontconfig1
+      $SUDO python3 -m venv --system-site-packages "$VENV"
+      $SUDO "$VENV/bin/pip" install --quiet --upgrade PySide6-Essentials
+    fi
+    ;;
+  fedora)
+    if ! dnf repolist 2>/dev/null | grep -qi protonvpn; then
+      say "Adding Proton's rpm repository"
+      base="https://repo.protonvpn.com/fedora-${VERSION_ID}-stable/protonvpn-stable-release"
+      fetch "$base/" "$TMP/index.html" || die "Proton has no repository for Fedora ${VERSION_ID}"
+      rel=$(grep -o 'protonvpn-stable-release-[0-9.]*-[0-9]*\.noarch\.rpm' "$TMP/index.html" | sort -uV | tail -n 1)
+      [ -n "$rel" ] || die "Proton has no repository package for Fedora ${VERSION_ID}"
+      $SUDO dnf install -y "$base/$rel"
+    fi
+    say "Installing"
+    $SUDO dnf install -y "$PKG"
+    ;;
+esac
+
+say "Installed. Start \"ProtonVPN Qt\" from your applications menu, or run: proton-vpn-qt"
