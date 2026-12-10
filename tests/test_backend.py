@@ -1699,3 +1699,28 @@ def test_timeline_keeps_the_last_twelve(backend):
     for i in range(20):
         backend._event("stall", str(i))
     assert len(backend.timeline) == backend.TIMELINE_LEN and backend.timeline[0]["text"] == "19"
+
+
+# ── Disconnect always wins (stability review, 10 Dec) ─────────────────
+def test_disconnect_cancels_a_queued_failover(watchdog):
+    watchdog._same_at = time.monotonic()                    # skip the same-server retry
+    before = len(_connects(watchdog))
+    watchdog._failover("Stalled")                           # queues a reconnect in 800 ms
+    watchdog.disconnect()
+    QTest.qWait(1500)
+    assert len(_connects(watchdog)) == before
+    assert watchdog.userDisconnected is True
+
+
+def test_disconnect_while_picking_a_server_stops_the_connect(backend, monkeypatch):
+    import asyncio as real_asyncio
+
+    async def slow_probe(ips, port=443, timeout=3.0):
+        await real_asyncio.sleep(0.5)                      # the user clicks Disconnect meanwhile
+        return {ip: 0.05 for ip in ips}
+    monkeypatch.setattr(backend._bk, "probe", slow_probe)
+    backend.connectCountry("AT")
+    backend.disconnect()
+    assert wait(lambda: backend.connectionState == "disconnected")
+    QTest.qWait(700)
+    assert _connects(backend) == [] and backend._api_fake.connector.active is False

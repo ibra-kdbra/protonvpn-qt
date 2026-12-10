@@ -115,6 +115,10 @@ class _StateSubscriber:
         self._signal.emit(state)
 
 
+class Superseded(Exception):
+    """A newer connect or the user's Disconnect replaced this attempt before it reached the tunnel."""
+
+
 class VpnBackend(QObject):
     # ── signals to QML ──
     phaseChanged = Signal()          # starting | login | twofa | ready
@@ -176,7 +180,9 @@ class VpnBackend(QObject):
         self._uplink_waits = 0       # stall decisions deferred because the uplink itself was down
         self._tick_wall = 0.0        # wall time of the last watchdog tick (sleep detection)
         self._user_disconnect = False
+        self._attempt = 0            # bumped by every connect and Disconnect (see Superseded)
         self._retries = 0
+        self._boot_retries = 0
         self._retry_timer = QTimer(self, singleShot=True, timeout=self._retry)
         self._autoconnect_done = False
         nmfixes.apply()
@@ -347,8 +353,8 @@ class VpnBackend(QObject):
             self._set_phase("login")
             return
         # Signed in, but Proton/NetworkManager is not answering: retry, never sign out.
-        delay = min(60, 5 * 2 ** getattr(self, "_boot_retries", 0))
-        self._boot_retries = getattr(self, "_boot_retries", 0) + 1
+        delay = min(60, 5 * 2 ** self._boot_retries)
+        self._boot_retries += 1
         self._problem = self._plain_startup_error(exc)
         self._problem_detail = f"{type(exc).__name__}: {self._describe(exc)}"
         self._problem_retry_at = int((time.time() + delay) * 1000)
@@ -541,6 +547,8 @@ class VpnBackend(QObject):
 
     def _connect_spec(self, spec: dict, recent: dict | None = None, protocol: str | None = None,
                       failover: bool = False):
+        if failover and (self._user_disconnect or not self._spec):
+            return      # a queued automatic reconnect: the user disconnected or signed out since
         if not self._api or self._warn_if_other_vpn():
             return
         self._retry_timer.stop()
@@ -555,7 +563,8 @@ class VpnBackend(QObject):
         self._conn = {"state": "connecting", "server": "", "country": cc, "city": spec.get("city", ""),
                       "load": 0, "secureCore": spec.get("kind") == "securecore", "entry": ""}
         self.connectionChanged.emit()
-        self._run(self._pick_and_connect, self._after_pick, dict(spec), protocol, failover)
+        self._attempt += 1
+        self._run(self._pick_and_connect, self._after_pick, dict(spec), protocol, failover, self._attempt)
 
     def _protocol_for(self, forced):
         if forced:
@@ -565,7 +574,7 @@ class VpnBackend(QObject):
             return base
         return self._health.choose(self._netkey, base)
 
-    async def _pick_and_connect(self, spec, forced_protocol, failover):
+    async def _pick_and_connect(self, spec, forced_protocol, failover, attempt):
         loop = asyncio.get_running_loop()
         old, self._netkey = self._netkey, await loop.run_in_executor(None, network_key)
         if old and old != self._netkey:
@@ -577,6 +586,8 @@ class VpnBackend(QObject):
         if not self._connector.is_connection_active:
             await loop.run_in_executor(None, self._take_down_orphans)
         protocol = self._protocol_for(forced_protocol)
+        if attempt != self._attempt:
+            raise Superseded()
         if failover and self._connector.is_connection_active:
             await self._connector.disconnect()          # probes must not go into a dead tunnel
             await asyncio.sleep(1.0)
@@ -602,11 +613,16 @@ class VpnBackend(QObject):
         self._protocol = protocol or ""
         logger.info(f"failover: connecting {logical.name} {phys.entry_ip} via {protocol} on {self._netkey!r}")
         server = vpn_server(logical, phys, self._api.refresher.client_config)
+        if attempt != self._attempt:                    # Disconnect or a newer connect came meanwhile
+            raise Superseded()
         await self._connector.connect(server, protocol=protocol)
         return logical, phys, protocol
 
     def _after_pick(self, fut):
         exc = fut.exception()
+        if isinstance(exc, Superseded):
+            self._after_user_disconnect(None)
+            return
         if exc is not None:
             msg = self._describe(exc)
             self._conn = {"state": "error", "errorText": msg, "country": self._conn.get("country", "")}
@@ -835,11 +851,22 @@ class VpnBackend(QObject):
     @Slot()
     def disconnect(self):
         self._user_disconnect = True
+        self._attempt += 1                  # a connect still picking a server stops before the tunnel
         self._retry_timer.stop()
         if self._connector:
             self._conn["state"] = "disconnecting"
             self.connectionChanged.emit()
-            self._run(self._connector.disconnect)
+            self._run(self._connector.disconnect, self._after_user_disconnect)
+
+    def _after_user_disconnect(self, fut):
+        """Disconnect of a tunnel that never came up sends no state event: settle the UI here."""
+        if fut is not None and fut.exception():
+            self._report_exception(fut)
+            return
+        if self._user_disconnect and self._conn.get("state") in ("disconnecting", "connecting") \
+                and not self._connector.is_connection_active:
+            self._conn = {"state": "disconnected"}
+            self.connectionChanged.emit()
 
     @Slot(str)
     def showCities(self, cc: str):
