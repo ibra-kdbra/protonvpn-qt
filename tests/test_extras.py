@@ -168,7 +168,7 @@ def test_launch_at_login_falls_back_to_python_module(cfgdir, tmp_path, monkeypat
     monkeypatch.setenv("HOME", str(tmp_path / "nohome"))
     monkeypatch.setattr(extras.shutil, "which", lambda name: None)
     extras.AppConfig.set_launch_at_login(True)
-    assert _exec_line(extras.AUTOSTART) == f"Exec={sys.executable} -m proton_vpn_qt --start-minimized"
+    assert _exec_line(extras.AUTOSTART) == f"Exec={sys.executable} -P -m proton_vpn_qt --start-minimized"
 
 
 # ── TrafficMonitor ───────────────────────────────────────────────────────
@@ -535,3 +535,10 @@ def test_config_is_private_and_survives_two_writer_threads(cfgdir):
     assert stat.S_IMODE(cfg.path.stat().st_mode) == 0o600
     assert stat.S_IMODE(cfg.path.parent.stat().st_mode) == 0o700
     assert list(cfg.path.parent.glob("*.tmp")) == []
+
+
+def test_autostart_exec_is_quoted_per_the_desktop_spec():
+    assert extras.desktop_exec(["/usr/bin/proton-vpn-qt", "--start-minimized"]) == \
+        "/usr/bin/proton-vpn-qt --start-minimized"
+    # spaces quote; % doubles; " ` $ \ are escaped inside the quotes, then \ doubles once more
+    assert extras.desktop_exec(['/home/a b/100%/x$y"z', "-m"]) == '"/home/a b/100%%/x\\\\$y\\\\"z" -m'

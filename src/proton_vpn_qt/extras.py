@@ -107,15 +107,25 @@ class AppConfig:
         if on:
             # Absolute command: the desktop session's PATH may not include ~/.local/bin.
             exe = shutil.which("proton-vpn-qt") or str(Path.home() / ".local/bin/proton-vpn-qt")
-            if not Path(exe).exists():
-                exe = f"{sys.executable} -m proton_vpn_qt"
+            cmd = [exe] if Path(exe).exists() else [sys.executable, "-P", "-m", "proton_vpn_qt"]
             AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
             AUTOSTART.write_text(
                 "[Desktop Entry]\nType=Application\nName=ProtonVPN Qt\n"
-                f"Exec={exe} --start-minimized\nIcon=proton-vpn-qt\n"
+                f"Exec={desktop_exec([*cmd, '--start-minimized'])}\nIcon=proton-vpn-qt\n"
                 "X-GNOME-Autostart-enabled=true\nX-KDE-autostart-after=panel\n")
         else:
             AUTOSTART.unlink(missing_ok=True)
+
+
+def desktop_exec(args: list[str]) -> str:
+    """An Exec= value per the Desktop Entry spec: quote arguments with special characters,
+    escape inside the quotes, double % (field codes), then the string-level backslash escape."""
+    def arg(a: str) -> str:
+        a = a.replace("%", "%%")
+        if any(c in a for c in ' \t\n"\'\\><~|&;$*?#()`'):
+            a = '"' + "".join("\\" + c if c in '"`$\\' else c for c in a) + '"'
+        return a
+    return " ".join(arg(a) for a in args).replace("\\", "\\\\")
 
 
 class TrafficMonitor(QObject):
