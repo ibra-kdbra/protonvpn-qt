@@ -115,6 +115,19 @@ The launcher uses that venv when it exists.
 Run without installing: `cd src && python3 -m proton_vpn_qt`. The Inter font is optional (Noto Sans
 is the fallback).
 
+## What the app stores and logs
+
+- `~/.config/proton-vpn-qt/app.json` (readable only by you): app preferences, the last 8
+  connections, your profiles, your home country, servers skipped for a few hours after failing,
+  and per network (by Wi-Fi or wired connection name) which protocol held. Delete the file to
+  forget all of it; Settings also resets the failover memory.
+- `~/.cache/Proton/VPN/logs/proton-vpn-qt.log`: what the app and Proton's libraries did. Wi-Fi
+  names appear there only as a short hash (`net-3fa9c1`); server names and server IPs do appear.
+  Look through it before attaching it to a public bug report.
+- Your password and session are handled by Proton's libraries and kept in the system keyring.
+  "Share crash reports" in Settings is Proton's own anonymised crash reporting (Sentry, sent to
+  Proton). Like in Proton's official app it is **on by default**; turn it off there if you prefer.
+
 ## Known issue: crashes inside libnm
 
 Some recent GLib / libnm combinations (seen with GLib 2.90 and libnm 1.58) abort inside libnm
