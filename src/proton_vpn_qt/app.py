@@ -152,9 +152,12 @@ def stop_animations(root: QObject):
     """Stop every QML animation and timer under root, so the animation timer never writes to an
     item after the window is gone."""
     for obj in [root, *root.findChildren(QObject)]:
-        mo = obj.metaObject()
-        if mo.indexOfProperty("running") >= 0 and mo.indexOfMethod("stop()") >= 0:
-            QMetaObject.invokeMethod(obj, "stop")
+        try:
+            mo = obj.metaObject()
+            if mo.indexOfProperty("running") >= 0 and mo.indexOfMethod("stop()") >= 0:
+                QMetaObject.invokeMethod(obj, "stop")
+        except RuntimeError:        # already deleted (a Loader or delegate went with an earlier stop)
+            pass
 
 
 def main() -> int:
