@@ -582,7 +582,7 @@ def test_entry_point_loads_proton_before_pyside():
     assert "PySide6" not in src.split("from .app import main")[0]
 
 
-def test_main_records_window_visibility_for_the_crash_guard(main_env):
-    from proton_vpn_qt.guard import window_state_file
+def test_main_records_window_visibility_and_the_quit_for_the_crash_guard(main_env):
+    from proton_vpn_qt.guard import QUIT, window_state_file
     assert app_mod.main() == 0
-    assert window_state_file().read_text() in ("0", "1")
+    assert window_state_file().read_text() == QUIT      # a crash while closing is not restarted

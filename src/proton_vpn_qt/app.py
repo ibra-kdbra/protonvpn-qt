@@ -194,12 +194,13 @@ def main() -> int:
         engine.retranslate()
     backend.languageRequested.connect(change_language)
 
-    from .guard import window_state_file
+    from .guard import QUIT, window_state_file
     state_file = window_state_file()
 
     def note_window(shown):     # read by the crash guard to restart the window as it was
         try:
-            state_file.write_text("1" if shown else "0")
+            state_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            state_file.write_text(shown if isinstance(shown, str) else "1" if shown else "0")
         except OSError:
             pass
     window.visibleChanged.connect(note_window)
@@ -213,6 +214,8 @@ def main() -> int:
     signal.signal(signal.SIGINT, lambda *_: app.quit())
     app.aboutToQuit.connect(backend.shutdown)
     code = app.exec()
+    window.visibleChanged.disconnect(note_window)
+    note_window(QUIT)           # a crash while tearing down is no reason for the guard to restart
     # Tear down QML before the backend so bindings never see a dead `vpn` object.
     del tray
     for obj in engine.rootObjects():

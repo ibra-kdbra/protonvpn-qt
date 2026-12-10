@@ -31,7 +31,7 @@ def run_with(codes, clock=None):
         assert env[guard.CHILD_ENV] == "1"
         return FakeChild(codes.pop(0))
     t = iter(clock or range(0, 10_000, 1))
-    return guard.supervise(["--x"], run=run, now=lambda: next(t)), calls
+    return guard.supervise(["--x"], run=run, now=lambda: next(t), notify=lambda _t: None), calls
 
 
 def test_normal_exit_is_not_restarted():
@@ -40,9 +40,56 @@ def test_normal_exit_is_not_restarted():
 
 
 def test_deliberate_stop_is_not_restarted():
-    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGKILL):
+    for sig in (signal.SIGTERM, signal.SIGINT):
         code, calls = run_with([-sig])
         assert code == -sig and len(calls) == 1
+
+
+def test_sigkill_nobody_asked_for_is_a_crash():
+    """The kernel's OOM killer sends SIGKILL: that leaves a tunnel with no app, so restart."""
+    code, calls = run_with([-signal.SIGKILL, 0])
+    assert code == 0 and len(calls) == 2
+
+
+def test_sigkill_after_a_stop_the_guard_passed_on_is_not_restarted():
+    calls = []
+
+    class Child(FakeChild):
+        def wait(self):                         # the user (or logout) stops the guard meanwhile
+            signal.raise_signal(signal.SIGTERM)
+            return -signal.SIGKILL
+    def run(cmd, env):
+        calls.append(cmd)
+        return Child(0)
+    assert guard.supervise([], run=run) == -signal.SIGKILL and len(calls) == 1
+
+
+def test_crash_while_quitting_is_not_restarted(state_file):
+    state_file.write_text(guard.QUIT)
+    code, calls = run_with([-signal.SIGSEGV])
+    assert code == 0 and len(calls) == 1
+
+
+def test_giving_up_tells_the_user():
+    told = []
+    codes = [-signal.SIGABRT] * 10
+    guard.supervise([], run=lambda cmd, env: FakeChild(codes.pop(0)), now=iter(range(100)).__next__,
+                    notify=told.append)
+    assert len(told) == 1 and "VPN connection and kill switch are unchanged" in told[0]
+
+
+def test_child_never_imports_from_the_current_folder():
+    seen = []
+    guard.supervise([], run=lambda cmd, env: seen.append((cmd, env)) or FakeChild(0))
+    cmd, env = seen[0]
+    assert cmd[1:4] == ["-P", "-m", "proton_vpn_qt"]
+    assert env["PYTHONPATH"].split(":")[0] == str(guard.PKG_ROOT)
+
+
+def test_state_file_is_never_in_a_shared_tmp(monkeypatch, tmp_path):
+    monkeypatch.delenv("XDG_RUNTIME_DIR")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    assert guard.window_state_file() == tmp_path / "proton-vpn-qt" / "window"
 
 
 def test_crash_restarts_minimized_in_tray():
