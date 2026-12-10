@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  distro:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Arch, image: 'archlinux:latest', script: arch, experimental: false}
+          - {name: Debian 13, image: 'debian:trixie', script: debian, experimental: false}
+          - {name: Ubuntu 24.04, image: 'ubuntu:24.04', script: debian, experimental: false}
+          - {name: Fedora latest, image: 'fedora:latest', script: fedora, experimental: false}
+          # Proton's Fedora 41 repo stops at api-core 0.46; this app needs 6.x. Expected red until Fedora 44+.
+          - {name: Fedora 41 (Proton repo too old), image: 'fedora:41', script: fedora, experimental: true}
+    steps:
+      # git first: checkout needs it in a bare container to keep the file modes
+      - name: Prepare
+        run: |
+          if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq git; 
+          elif command -v dnf >/dev/null; then dnf install -y -q git;
+          else pacman -Syu --noconfirm --needed git; fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install deps, test, build, install, smoke
+        run: tools/ci/${{ matrix.script }}.sh
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: ${{ always() }}
+        with:
+          name: package-${{ matrix.name }}
+          path: |
+            dist/
+            packaging/*.pkg.tar.zst
+          if-no-files-found: ignore

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+/build/
+/dist/
+*.egg-info/
+/packaging/pkg/
+/packaging/src/
+/packaging/*.pkg.tar.*
+.coverage
+htmlcov/
+.impeccable/

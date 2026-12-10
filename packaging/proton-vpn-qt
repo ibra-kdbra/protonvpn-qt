@@ -1,0 +1,8 @@
+#!/bin/sh
+# Shared launcher (Arch, Debian/Ubuntu, Fedora). Distros without a PySide6 package (Ubuntu 24.04)
+# use a venv that sees the system packages:
+#   python3 -m venv --system-site-packages ~/.local/share/proton-vpn-qt/venv
+#   ~/.local/share/proton-vpn-qt/venv/bin/pip install PySide6
+venv="${XDG_DATA_HOME:-$HOME/.local/share}/proton-vpn-qt/venv/bin/python3"
+if [ -x "$venv" ]; then exec "$venv" -m proton_vpn_qt "$@"; fi
+exec python3 -m proton_vpn_qt "$@"

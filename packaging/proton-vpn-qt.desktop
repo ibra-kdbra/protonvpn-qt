@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ProtonVPN Qt
+GenericName=VPN client
+Comment=Unofficial Qt client for Proton VPN
+Exec=proton-vpn-qt
+Icon=proton-vpn-qt
+Categories=Network;Security;Qt;
+Keywords=vpn;proton;privacy;
+StartupWMClass=proton-vpn-qt
+StartupNotify=true

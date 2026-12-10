@@ -1,0 +1,14 @@
+module components
+Icon 1.0 Icon.qml
+Flag 1.0 Flag.qml
+PButton 1.0 PButton.qml
+LoadBar 1.0 LoadBar.qml
+PToggle 1.0 PToggle.qml
+PTextField 1.0 PTextField.qml
+FeatureTag 1.0 FeatureTag.qml
+WorldMap 1.0 WorldMap.qml
+CountryRow 1.0 CountryRow.qml
+AppPicker 1.0 AppPicker.qml
+ProfileEditor 1.0 ProfileEditor.qml
+ProfilesView 1.0 ProfilesView.qml
+FocusRing 1.0 FocusRing.qml

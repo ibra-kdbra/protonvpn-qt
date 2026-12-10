@@ -1,0 +1,32 @@
+# Package from this checkout:  cd packaging && makepkg -si -p PKGBUILD.local
+# (the release / AUR recipe is PKGBUILD)
+pkgname=proton-vpn-qt
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="ProtonVPN Qt: an unofficial Qt client for Proton VPN, on Proton's own Linux libraries"
+arch=(any)
+url="https://github.com/ibra-kdbra/protonvpn-qt"
+license=(GPL-3.0-or-later)
+depends=(python pyside6 python-proton-vpn-api-core python-proton-keyring-linux)
+optdepends=('inter-font: the interface font (Noto Sans otherwise)'
+            'proton-vpn-daemon: split tunneling')
+checkdepends=(python-pytest)
+source=()
+sha256sums=()
+
+check() {
+  cd "$startdir/.."
+  PYTHONPATH=src QT_QPA_PLATFORM=offscreen python -m pytest -q tests/
+}
+
+package() {
+  cd "$startdir/.."
+  local site; site=$(python -c 'import site; print(site.getsitepackages()[0])')
+  install -d "$pkgdir$site"
+  cp -r src/proton_vpn_qt "$pkgdir$site/"
+  find "$pkgdir$site" -name __pycache__ -prune -exec rm -rf {} +
+  install -Dm755 packaging/proton-vpn-qt "$pkgdir/usr/bin/proton-vpn-qt"
+  install -Dm644 packaging/proton-vpn-qt.desktop "$pkgdir/usr/share/applications/proton-vpn-qt.desktop"
+  install -Dm644 src/proton_vpn_qt/assets/icons/app.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/proton-vpn-qt.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,27 @@
+Source: proton-vpn-qt
+Section: net
+Priority: optional
+Maintainer: ibra-kdbra <135609275+ibra-kdbra@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Homepage: https://github.com/ibra-kdbra/protonvpn-qt
+Rules-Requires-Root: no
+
+Package: proton-vpn-qt
+Architecture: all
+Depends: ${misc:Depends}, python3 (>= 3.11),
+ python3-proton-vpn-api-core (>= 6.1), python3-proton-keyring-linux
+Recommends: python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets,
+ python3-pyside6.qtqml, python3-pyside6.qtquick, python3-pyside6.qtsvg,
+ qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts,
+ qml6-module-qtquick-shapes, qml6-module-qtquick-templates, qml6-module-qtquick-window,
+ qt6-svg-plugins, fonts-inter
+Suggests: proton-vpn-daemon, gnome-keyring
+Description: ProtonVPN Qt, an unofficial Qt client for Proton VPN
+ An unofficial Qt Quick front end for Proton's own Linux libraries
+ (python3-proton-vpn-api-core): sign-in, servers, kill switch and connections,
+ with a map of the route and a log of what the connection did.
+ Not made or endorsed by Proton AG. Does not need the GTK app.
+ .
+ PySide6 is a Recommends because Ubuntu 24.04 has no package for it: there,
+ install it in the venv the launcher looks for (see the README).

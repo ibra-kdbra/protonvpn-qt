@@ -1,0 +1,13 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_auto_build override_dh_auto_test:
+
+override_dh_auto_install:
+	install -d debian/proton-vpn-qt/usr/lib/python3/dist-packages
+	cp -r src/proton_vpn_qt debian/proton-vpn-qt/usr/lib/python3/dist-packages/
+	find debian/proton-vpn-qt -name __pycache__ -prune -exec rm -rf {} +
+	install -Dm755 packaging/proton-vpn-qt debian/proton-vpn-qt/usr/bin/proton-vpn-qt
+	install -Dm644 packaging/proton-vpn-qt.desktop debian/proton-vpn-qt/usr/share/applications/proton-vpn-qt.desktop
+	install -Dm644 src/proton_vpn_qt/assets/icons/app.svg debian/proton-vpn-qt/usr/share/icons/hicolor/scalable/apps/proton-vpn-qt.svg
