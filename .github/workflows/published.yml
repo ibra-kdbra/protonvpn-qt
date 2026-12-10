@@ -10,6 +10,8 @@ permissions:
 jobs:
   install:
     name: README install (${{ matrix.name }})
+    # a private repo serves no raw files or release downloads to anonymous curl: run once public
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     strategy:
