@@ -26,7 +26,9 @@ APP = QApplication.instance() or QApplication([])
 
 from proton_vpn_qt import i18n  # noqa: E402
 
-LRELEASE = shutil.which("lrelease6") or shutil.which("lrelease-qt6") or "/usr/lib/qt6/bin/lrelease"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from i18n import find_tool  # noqa: E402  (tools/i18n.py)
+LRELEASE = find_tool("lrelease") or "lrelease"
 
 
 @pytest.fixture(autouse=True)
@@ -110,7 +112,7 @@ def _make_qm(dirpath: Path, lang: str, pairs: dict) -> Path:
 
 @pytest.fixture
 def catalogues(tmp_path, monkeypatch):
-    if not Path(LRELEASE).exists():
+    if not find_tool("lrelease"):
         pytest.skip("lrelease not installed")
     _make_qm(tmp_path, "de", {"Quick connect": "Schnellverbindung"})
     _make_qm(tmp_path, "ar", {"Quick connect": "اتصال سريع"})

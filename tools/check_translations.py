@@ -16,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 I18N = ROOT / "src/proton_vpn_qt/i18n"
 PH = re.compile(r"%\d|%n|\{[a-z_]+\}")
-LRELEASE = shutil.which("lrelease6") or shutil.which("lrelease-qt6") or "/usr/lib/qt6/bin/lrelease"
+from i18n import find_tool  # noqa: E402  (tools/i18n.py)
+LRELEASE = find_tool("lrelease")
 
 
 def problems(lang: str) -> list[str]:
@@ -48,6 +49,8 @@ def problems(lang: str) -> list[str]:
                 out.append(f"{lang}: placeholders {sorted(want)} vs {sorted(set(PH.findall(txt)))}: {src[:50]!r}")
             elif src.startswith(" ") != txt.startswith(" "):
                 out.append(f"{lang}: leading space differs: {src[:50]!r}")
+    if LRELEASE is None:
+        return out + [f"{lang}: lrelease not found (install Qt 6's linguist tools or PySide6)"]
     with tempfile.TemporaryDirectory() as d:
         r = subprocess.run([LRELEASE, str(ts), "-qm", f"{d}/x.qm"], capture_output=True, text=True)
         if r.returncode != 0 or "unfinished" in r.stdout and " 0 unfinished" not in r.stdout:

@@ -29,7 +29,9 @@ APP = QApplication.instance() or QApplication([])
 from proton_vpn_qt import app as app_mod  # noqa: E402
 from proton_vpn_qt import i18n  # noqa: E402
 
-LRELEASE = shutil.which("lrelease6") or shutil.which("lrelease-qt6") or "/usr/lib/qt6/bin/lrelease"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from i18n import find_tool  # noqa: E402  (tools/i18n.py)
+LRELEASE = find_tool("lrelease") or "lrelease"
 
 
 class FakeTrayIcon(QSystemTrayIcon):
@@ -351,7 +353,7 @@ def test_notifications_disabled_still_tracks_state(tray):
 # ── retranslate ──────────────────────────────────────────────────────────
 @pytest.fixture
 def german(tmp_path):
-    if not Path(LRELEASE).exists():
+    if not find_tool("lrelease"):
         pytest.skip("lrelease not installed")
     pairs = {"Quick connect": "Schnell verbinden", "Disconnect": "Trennen", "Recents": "Zuletzt",
              "Profiles": "Profile", "Show window": "Fenster zeigen", "Quit": "Beenden",

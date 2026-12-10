@@ -6,6 +6,7 @@
 proton_vpn_qt_en.ts only carries English plural forms ("%n server(s)"); every other
 language is a full translation. Edit .ts files with Qt Linguist or any text editor.
 """
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,11 +21,18 @@ from proton_vpn_qt.i18n import CODES, TARGET  # noqa: E402
 LANGS = [c for c in CODES if c != "en"]
 
 
-def tool(name):
-    for cand in (QT / name, Path(f"/usr/bin/{name}6"), Path(f"/usr/bin/{name}-qt6"), Path(f"/usr/bin/{name}")):
-        if cand.exists():
+def find_tool(name):
+    """Qt's lrelease/lupdate: the distro's Qt 6, else the copy pip's PySide6 ships (Ubuntu 24.04)."""
+    venv_bin = Path(sys.executable).parent
+    for cand in (shutil.which(f"{name}6"), shutil.which(f"{name}-qt6"), QT / name,
+                 shutil.which(f"pyside6-{name}"), venv_bin / f"pyside6-{name}", shutil.which(name)):
+        if cand and Path(cand).exists():
             return str(cand)
-    sys.exit(f"{name} not found (install qt6-tools)")
+    return None
+
+
+def tool(name):
+    return find_tool(name) or sys.exit(f"{name} not found (install Qt 6's linguist tools or PySide6)")
 
 
 def update():
