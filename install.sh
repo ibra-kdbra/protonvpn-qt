@@ -67,7 +67,7 @@ fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-case $FAMILY in arch) PATTERN='*.pkg.tar.zst' ;; debian) PATTERN='*_all.deb' ;; fedora) PATTERN='*.noarch.rpm' ;; esac
+case $FAMILY in arch) PATTERN='*.pkg.tar.zst' ;; debian) PATTERN='*_all.deb' ;; fedora) PATTERN="*.fc${VERSION_ID:-}.noarch.rpm" ;; esac   # Fedora rpms are per release (Python ABI)
 
 # ── the package ──
 if [ -n "$FROM" ]; then
@@ -82,7 +82,7 @@ else
   urls=$(grep -o '"browser_download_url": *"[^"]*"' "$TMP/release.json" | sed 's/.*"\(https[^"]*\)"/\1/')
   url=$(printf '%s\n' "$urls" | grep -E "$(printf '%s' "$PATTERN" | sed 's/\./\\./g; s/\*/.*/g')\$" | head -n 1)
   sums=$(printf '%s\n' "$urls" | grep '/SHA256SUMS$' | head -n 1)
-  [ -n "$url" ] && [ -n "$sums" ] || die "the release has no $PATTERN package or no SHA256SUMS"
+  if [ -z "$url" ] || [ -z "$sums" ]; then die "the release has no $PATTERN package or no SHA256SUMS"; fi
   PKG=$TMP/$(basename "$url")
   say "Downloading $(basename "$url")"
   fetch "$url" "$PKG"
@@ -103,7 +103,9 @@ case $FAMILY in
       say "Adding Proton's apt repository"
       fetch "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/$PROTON_DEB" "$TMP/$PROTON_DEB"
       echo "$PROTON_DEB_SHA256  $TMP/$PROTON_DEB" | sha256sum -c - >/dev/null || die "Proton's repository package failed its checksum"
-      $SUDO dpkg -i "$TMP/$PROTON_DEB" >/dev/null
+      chmod 644 "$TMP/$PROTON_DEB" && chmod 755 "$TMP"     # apt's sandbox user must read it
+      $SUDO apt-get update -qq
+      $SUDO apt-get install -y "$TMP/$PROTON_DEB"           # pulls gnupg, which minimal systems lack
     fi
     $SUDO apt-get update -qq
     say "Installing"

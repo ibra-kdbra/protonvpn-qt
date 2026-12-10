@@ -27,7 +27,8 @@ else
   PY=/opt/pyside-venv/bin/python3
 fi
 apt_install python3-proton-vpn-api-core python3-proton-keyring-linux
-mkdir -p /run/dbus && dbus-daemon --system --fork 2>/dev/null || true  # libnm wants a system bus
+mkdir -p /run/dbus
+dbus-daemon --system --fork 2>/dev/null || true  # libnm wants a system bus
 PYTHONPATH=src QT_QPA_PLATFORM=offscreen $PY -m pytest -q tests/
 dpkg-buildpackage -us -uc -b -d   # -d: no compiler needed for an arch-all python package
 mkdir -p dist && cp ../proton-vpn-qt_*_all.deb dist/

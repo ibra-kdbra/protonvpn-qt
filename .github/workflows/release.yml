@@ -17,9 +17,10 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - {name: Arch, image: 'archlinux:latest', script: arch}
-          - {name: Debian 13, image: 'debian:trixie', script: debian}
-          - {name: Fedora latest, image: 'fedora:latest', script: fedora}
+          - {name: Arch, image: 'archlinux:latest', script: arch, artifact: arch}
+          - {name: Debian 13, image: 'debian:trixie', script: debian, artifact: debian}
+          - {name: Fedora 44, image: 'fedora:44', script: fedora, artifact: fedora44}
+          - {name: Fedora latest, image: 'fedora:latest', script: fedora, artifact: fedora}
     steps:
       - name: Prepare
         run: |
@@ -37,7 +38,7 @@ jobs:
         run: tools/ci/${{ matrix.script }}.sh
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with:
-          name: pkg-${{ matrix.script }}
+          name: pkg-${{ matrix.artifact }}
           path: dist/
           if-no-files-found: error
 
@@ -53,6 +54,7 @@ jobs:
           - {name: Arch, image: 'archlinux:latest', pkg: pkg-arch}
           - {name: Debian 13, image: 'debian:trixie', pkg: pkg-debian}
           - {name: Ubuntu 24.04, image: 'ubuntu:24.04', pkg: pkg-debian}
+          - {name: Fedora 44, image: 'fedora:44', pkg: pkg-fedora44}
           - {name: Fedora latest, image: 'fedora:latest', pkg: pkg-fedora}
     steps:
       - name: Prepare

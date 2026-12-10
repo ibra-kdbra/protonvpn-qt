@@ -16,6 +16,7 @@ jobs:
           - {name: Arch, image: 'archlinux:latest', script: arch, artifact: arch}
           - {name: Debian 13, image: 'debian:trixie', script: debian, artifact: debian}
           - {name: Ubuntu 24.04, image: 'ubuntu:24.04', script: debian, artifact: ubuntu}
+          - {name: Fedora 44, image: 'fedora:44', script: fedora, artifact: fedora44}
           - {name: Fedora latest, image: 'fedora:latest', script: fedora, artifact: fedora}
     steps:
       # git first: checkout needs it in a bare container to keep the file modes
@@ -48,7 +49,7 @@ jobs:
           - {name: Debian 13, image: 'debian:trixie', pkg: package-debian}
           - {name: Ubuntu 24.04, image: 'ubuntu:24.04', pkg: package-debian}
           - {name: Ubuntu 26.04, image: 'ubuntu:26.04', pkg: package-debian}
-          - {name: Fedora 44, image: 'fedora:44', pkg: package-fedora}
+          - {name: Fedora 44, image: 'fedora:44', pkg: package-fedora44}
           - {name: Fedora latest, image: 'fedora:latest', pkg: package-fedora}
     steps:
       - name: Prepare
