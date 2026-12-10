@@ -36,6 +36,7 @@ def test_defaults_when_file_missing(cfgdir):
     assert cfg.path == cfgdir / "app.json"
     assert cfg.data == extras.AppConfig.DEFAULTS
     assert cfg.data is not extras.AppConfig.DEFAULTS          # a copy, not the class dict
+    assert cfg.data["profiles"] is not extras.AppConfig.DEFAULTS["profiles"]   # nor its lists
     assert cfg.get("autoConnect") == "off"
     assert cfg.get("startMinimized") is False
     assert cfg.get("nonexistent") is None
@@ -511,3 +512,26 @@ def test_active_proton_connections_parses_nmcli(monkeypatch):
         raise FileNotFoundError("nmcli")
     monkeypatch.setattr(subprocess, "run", boom)
     assert extras.active_proton_connections() == []
+
+
+def test_config_is_private_and_survives_two_writer_threads(cfgdir):
+    import json
+    import stat
+    import threading
+    cfg = extras.AppConfig()
+    cfg.save_profile({"name": "Work"})
+
+    def blocker():                      # what BlockList.block does on the asyncio thread
+        for i in range(200):
+            cfg.set("blocked", {f"10.0.0.{i}": 9e9})
+
+    t = threading.Thread(target=blocker)
+    t.start()
+    for i in range(200):                # the GUI thread saving recents at the same time
+        cfg.add_recent({"kind": "country", "cc": f"C{i}"})
+    t.join()
+    saved = json.loads(cfg.path.read_text())
+    assert saved["profiles"][0]["name"] == "Work" and saved["blocked"] == {"10.0.0.199": 9e9}
+    assert stat.S_IMODE(cfg.path.stat().st_mode) == 0o600
+    assert stat.S_IMODE(cfg.path.parent.stat().st_mode) == 0o700
+    assert list(cfg.path.parent.glob("*.tmp")) == []

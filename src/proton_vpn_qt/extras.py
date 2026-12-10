@@ -1,10 +1,13 @@
 """App-level state that Proton's libraries do not keep: preferences, recents, traffic."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
 import sys
+import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -22,60 +25,77 @@ class AppConfig:
 
     def __init__(self):
         self.path = CONFIG_DIR / "app.json"
+        # The asyncio thread writes too (BlockList.block while picking a server): one writer at a time.
+        self._lock = threading.RLock()
+        defaults = copy.deepcopy(self.DEFAULTS)          # never share the default lists between configs
         try:
-            self.data = {**self.DEFAULTS, **json.loads(self.path.read_text())}
+            self.data = {**defaults, **json.loads(self.path.read_text())}
         except (OSError, ValueError):
-            self.data = dict(self.DEFAULTS)
+            self.data = defaults
 
     def save(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data, indent=1))
-        tmp.replace(self.path)
+        with self._lock:
+            self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            self.path.parent.chmod(0o700)       # also an existing 0755 folder from older versions
+            text = json.dumps(self.data, indent=1)
+            # mkstemp: a fresh 0600 file (Wi-Fi names and recents are private), never a symlink
+            fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".app-", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w") as f:
+                    f.write(text)
+                os.replace(tmp, self.path)
+            except BaseException:
+                Path(tmp).unlink(missing_ok=True)
+                raise
 
     def get(self, key):
         return self.data.get(key, self.DEFAULTS.get(key))
 
     def set(self, key, value):
-        self.data[key] = value
-        self.save()
+        with self._lock:
+            self.data[key] = value
+            self.save()
 
     def add_recent(self, entry: dict):
         """entry: {kind: fastest|country|city|server|securecore, cc, city?, name?}"""
-        key = (entry.get("kind"), entry.get("cc"), entry.get("city"), entry.get("name"))
-        rec = [r for r in self.data.get("recents", [])
-               if (r.get("kind"), r.get("cc"), r.get("city"), r.get("name")) != key]
-        rec.insert(0, {**entry, "ts": int(time.time())})
-        self.data["recents"] = rec[:MAX_RECENTS]
-        self.save()
+        with self._lock:
+            key = (entry.get("kind"), entry.get("cc"), entry.get("city"), entry.get("name"))
+            rec = [r for r in self.data.get("recents", [])
+                   if (r.get("kind"), r.get("cc"), r.get("city"), r.get("name")) != key]
+            rec.insert(0, {**entry, "ts": int(time.time())})
+            self.data["recents"] = rec[:MAX_RECENTS]
+            self.save()
 
     def remove_recent(self, index: int):
-        rec = self.data.get("recents", [])
-        if 0 <= index < len(rec):
-            rec.pop(index)
-            self.save()
+        with self._lock:
+            rec = self.data.get("recents", [])
+            if 0 <= index < len(rec):
+                rec.pop(index)
+                self.save()
 
     # ── profiles: {id, name, color, target, cc, city, server, protocol, netshield} ──
     def save_profile(self, prof: dict) -> dict:
-        import uuid
-        profs = self.data.setdefault("profiles", [])
-        prof = dict(prof)
-        if not prof.get("id"):
-            prof["id"] = uuid.uuid4().hex[:8]
-            profs.append(prof)
-        else:
-            for i, p in enumerate(profs):
-                if p.get("id") == prof["id"]:
-                    profs[i] = prof
-                    break
-            else:
+        with self._lock:
+            import uuid
+            profs = self.data.setdefault("profiles", [])
+            prof = dict(prof)
+            if not prof.get("id"):
+                prof["id"] = uuid.uuid4().hex[:8]
                 profs.append(prof)
-        self.save()
-        return prof
+            else:
+                for i, p in enumerate(profs):
+                    if p.get("id") == prof["id"]:
+                        profs[i] = prof
+                        break
+                else:
+                    profs.append(prof)
+            self.save()
+            return prof
 
     def delete_profile(self, pid: str):
-        self.data["profiles"] = [p for p in self.data.get("profiles", []) if p.get("id") != pid]
-        self.save()
+        with self._lock:
+            self.data["profiles"] = [p for p in self.data.get("profiles", []) if p.get("id") != pid]
+            self.save()
 
     # ── launch at login: a plain XDG autostart entry ──
     @staticmethod
