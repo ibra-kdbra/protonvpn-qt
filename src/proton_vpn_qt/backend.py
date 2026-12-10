@@ -23,7 +23,7 @@ from proton.vpn.core.api import ProtonVPNAPI
 from proton.vpn.core.session_holder import ClientTypeMetadata
 from proton.vpn.session.servers.types import ServerFeatureEnum, TierEnum
 
-from .failover import (HELD_H, UPLINK_PROBE_IPS, BlockList, ProtocolHealth, candidates, network_key,
+from .failover import (HELD_H, UPLINK_PROBE_IPS, BlockList, ProtocolHealth, candidates, net_label, network_key,
                        outside_reachable, probe, uplink, vpn_server)
 from .extras import (AppConfig, TrafficMonitor, active_proton_connections, human_bytes, human_rate,
                      other_vpn, tunnel_device)
@@ -578,7 +578,7 @@ class VpnBackend(QObject):
         loop = asyncio.get_running_loop()
         old, self._netkey = self._netkey, await loop.run_in_executor(None, network_key)
         if old and old != self._netkey:
-            logger.info(f"network: {old!r} -> {self._netkey!r}")
+            logger.info(f"network: {net_label(old)} -> {net_label(self._netkey)}")
         # An inactive leftover 'pvpn-killswitch-ipv6' keeps the new one from activating; Proton
         # then times out adding IPv6 leak protection, skips saving its connection record, and a
         # restarted app no longer recognises the tunnel (seen 2026-10-19). Clear leftovers first.
@@ -611,7 +611,7 @@ class VpnBackend(QObject):
         # record the target *before* connecting: an error can arrive before _after_pick runs
         self._target, self._target_ip = logical.name, phys.entry_ip
         self._protocol = protocol or ""
-        logger.info(f"failover: connecting {logical.name} {phys.entry_ip} via {protocol} on {self._netkey!r}")
+        logger.info(f"failover: connecting {logical.name} {phys.entry_ip} via {protocol} on {net_label(self._netkey)}")
         server = vpn_server(logical, phys, self._api.refresher.client_config)
         if attempt != self._attempt:                    # Disconnect or a newer connect came meanwhile
             raise Superseded()
@@ -911,7 +911,7 @@ class VpnBackend(QObject):
             o, self._outage = self._outage, None
             logger.warning(f"outage: over after {time.time() - o['t0']:.0f} s; recovered by "
                            f"{o.get('how') or 'Proton'} on {getattr(conn, 'server_name', '') or self._target} "
-                           f"via {getattr(conn, 'protocol', '') or self._protocol} (network {self._netkey!r}); "
+                           f"via {getattr(conn, 'protocol', '') or self._protocol} (network {net_label(self._netkey)}); "
                            f"cause: {o.get('cause') or 'unknown'}")
         if prev == "connected" and kind in ("error", "disconnected") and not self._user_disconnect:
             self._event("lost", tr("Connection lost"))
@@ -994,7 +994,7 @@ class VpnBackend(QObject):
         self._mark_recovery("same-server reconnect")
         self._event("retry", tr("Reconnecting to {server} on a fresh route").format(server=self._target))
         logger.warning(f"failover: stalled on {self._target} {self._target_ip} via {self._protocol}; "
-                       f"reconnecting to the same server (network {self._netkey!r})")
+                       f"reconnecting to the same server (network {net_label(self._netkey)})")
         self._conn["errorText"] = tr("Reconnecting…")
         self.connectionChanged.emit()
         spec = {"kind": "server", "cc": self._conn.get("country", ""), "name": self._target}
@@ -1006,12 +1006,12 @@ class VpnBackend(QObject):
         now_net = network_key()
         if now_net != self._netkey or (self._outage or {}).get("cause", "").startswith("uplink down"):
             logger.warning(f"failover: {reason} on {self._target} via {self._protocol}, but "
-                           + (f"the network changed ({self._netkey!r} -> {now_net!r})" if now_net != self._netkey
+                           + (f"the network changed ({net_label(self._netkey)} -> {net_label(now_net)})" if now_net != self._netkey
                               else "the uplink itself was down")
                            + ": not counted against the server or the protocol")
             return
         logger.warning(f"failover: {reason} on {self._target} {self._target_ip} via {self._protocol} "
-                       f"(network {self._netkey!r})")
+                       f"(network {net_label(self._netkey)})")
         if self._target_ip:
             self._blocks.block(self._target_ip)
         self._health.cut(self._netkey, self._protocol)
@@ -1138,7 +1138,7 @@ class VpnBackend(QObject):
             up = time.time() - self._connected_at if self._connected_at else 0
             self._outage = {"t0": time.time(), "how": "", "cause": ""}
             logger.warning(f"outage: started on {self._target} {self._target_ip} via {self._protocol} "
-                           f"(network {self._netkey!r}) after {up / 60:.0f} min connected; noticed: {noticed}")
+                           f"(network {net_label(self._netkey)}) after {up / 60:.0f} min connected; noticed: {noticed}")
 
     def _mark_recovery(self, how: str):
         if self._outage is not None:
@@ -1166,7 +1166,7 @@ class VpnBackend(QObject):
                                for ip, t in reach.items())
             others = [t for ip, t in reach.items() if ip != self._target_ip]
             if net != self._netkey:
-                cause = f"network changed ({self._netkey!r} -> {net!r})"
+                cause = f"network changed ({net_label(self._netkey)} -> {net_label(net)})"
             elif all(t is None for t in reach.values()):
                 cause = "uplink down (no internet outside the tunnel)"
             elif self._target_ip in reach and reach[self._target_ip] is None:
@@ -1176,7 +1176,7 @@ class VpnBackend(QObject):
         if self._outage is not None:
             self._outage["cause"] = cause
         logger.warning(f"outage: stall on {self._target} via {self._protocol}; outside the tunnel on "
-                       f"{net!r}: {detail}; cause: {cause}")
+                       f"{net_label(net)}: {detail}; cause: {cause}")
         if cause.startswith("uplink down") and self._uplink_waits < self.UPLINK_WAITS:
             self._uplink_waits += 1             # reconnecting now would fail; the tunnel may come back
             logger.warning(f"outage: waiting for the uplink instead of reconnecting "

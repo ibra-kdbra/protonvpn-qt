@@ -15,6 +15,7 @@ reconnect retries the same server forever. This module:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 
 from proton.vpn.connection import ProtocolPorts, VPNServer
@@ -226,6 +227,11 @@ def uplink() -> tuple[str, str]:
         if len(parts) == 3 and parts[1] in ("802-11-wireless", "802-3-ethernet", "gsm"):
             return parts[0], parts[2]
     return "", ""
+
+
+def net_label(key: str) -> str:
+    """A network as the log names it: a short stable hash, so a shared log names no Wi-Fi."""
+    return "net-" + hashlib.sha256(key.encode()).hexdigest()[:6] if key else "no-network"
 
 
 def network_key() -> str:

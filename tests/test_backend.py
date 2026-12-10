@@ -1275,7 +1275,9 @@ def test_network_change_is_not_a_cut(watchdog, monkeypatch, caplog):
     monkeypatch.setattr(watchdog._bk, "network_key", lambda: "OtherNet")
     watchdog._failover("Stalled")
     assert watchdog._blocks.count() == 0 and watchdog._health.recent_cuts("TestNet", "protun-udp") == 0
-    assert "the network changed ('TestNet' -> 'OtherNet')" in caplog.text
+    old, new = watchdog._bk.net_label("TestNet"), watchdog._bk.net_label("OtherNet")
+    assert f"the network changed ({old} -> {new})" in caplog.text
+    assert "TestNet" not in caplog.text and "OtherNet" not in caplog.text   # logs name no Wi-Fi
 
 
 def test_sleep_gap_is_logged(watchdog, caplog):
