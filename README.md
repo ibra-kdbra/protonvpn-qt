@@ -27,11 +27,11 @@ Beyond the official client, it adds:
 | Connection activity | A timeline of the last twelve events: connected, stalled, reconnected, server skipped, protocol changed |
 | Automatic failover | Detects tunnels that stop passing traffic, reconnects or moves to another server, and learns per network which protocol holds |
 | Crash guard | A supervisor restarts the interface after a crash; the VPN, owned by NetworkManager, is not interrupted |
-| Accessibility and languages | Keyboard navigation, screen-reader labels, WCAG AA contrast in both themes, 36 languages including right-to-left Arabic and Persian |
+| Accessibility and languages | Keyboard navigation, screen-reader labels, WCAG AA contrast in both themes, 36 languages |
 
-| Secure Core route | Light theme | Arabic (right to left) |
-|---|---|---|
-| ![Secure Core](docs/securecore.png) | ![Light](docs/light.png) | ![Arabic](docs/arabic.png) |
+| Secure Core route | Light theme |
+|---|---|
+| ![Secure Core](docs/securecore.png) | ![Light](docs/light.png) |
 
 ## Installation
 
