@@ -1,0 +1,33 @@
+name: Published release
+# When a release is published (and the repository is public), install it the way the README
+# says, from the internet, on clean images: curl | sh (wget | sh on one), start, uninstall.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    name: README install (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Arch, image: 'archlinux:latest'}
+          - {name: Debian 13 (wget), image: 'debian:trixie', fetch: wget}
+          - {name: Ubuntu 24.04, image: 'ubuntu:24.04'}
+          - {name: Fedora latest, image: 'fedora:latest'}
+    steps:
+      - name: Prepare
+        run: |
+          if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq git;
+          elif command -v dnf >/dev/null; then dnf install -y -q git;
+          else pacman -Syu --noconfirm --needed git; fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Install from the internet, start, uninstall
+        env:
+          FETCH: ${{ matrix.fetch || 'curl' }}
+        run: tools/ci/install-test.sh --online
