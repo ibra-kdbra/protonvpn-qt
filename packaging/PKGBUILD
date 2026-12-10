@@ -1,5 +1,4 @@
 # AUR / release PKGBUILD. Maintainer: ibra-kdbra <135609275+ibra-kdbra@users.noreply.github.com>
-# Before publishing: tag v$pkgver on GitHub and replace SKIP with `makepkg -g`.
 # Building from a local checkout instead (what CI does): makepkg -p PKGBUILD.local
 pkgname=proton-vpn-qt
 _repo=protonvpn-qt  # GitHub names the tarball folder after the repo
@@ -15,7 +14,7 @@ optdepends=('inter-font: the interface font (Noto Sans otherwise)'
             'gnome-keyring: Secret Service keyring (or KWallet)')
 checkdepends=(python-pytest)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('2a94bccf6ee92389fdaec3979e340c08aca58ce1e0acc68fe9c08097896426af')
 
 check() {
   cd "$_repo-$pkgver"

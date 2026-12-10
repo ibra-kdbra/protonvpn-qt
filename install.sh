@@ -20,11 +20,11 @@ VENV=/opt/proton-vpn-qt/venv
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-ACTION=install VERSION="" FROM=""
+ACTION=install WANT="" FROM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --uninstall) ACTION=uninstall ;;
-    --version) VERSION=${2:?--version needs a value}; shift ;;
+    --version) WANT=${2:?--version needs a value}; shift ;;
     --from) FROM=${2:?--from needs a directory}; shift ;;
     -h|--help) sed -n '2,13p' "$0" 2>/dev/null || true; exit 0 ;;
     *) die "unknown option: $1" ;;
@@ -43,9 +43,12 @@ fetch() {  # fetch URL FILE
 }
 
 [ -r /etc/os-release ] || die "cannot tell the distribution (/etc/os-release missing)"
+# Read only what is needed, in a subshell: os-release also sets VERSION, NAME, ... which must
+# not overwrite this script's own variables (it did: --version took Ubuntu's "24.04.5 LTS").
 # shellcheck source=/dev/null
-. /etc/os-release
-case " ${ID:-} ${ID_LIKE:-} " in
+osr() { (. /etc/os-release && eval "printf '%s' \"\${$1:-}\""); }
+ID=$(osr ID) ID_LIKE=$(osr ID_LIKE) VERSION_ID=$(osr VERSION_ID)
+case " ${ID} ${ID_LIKE} " in
   *" arch "*) FAMILY=arch ;;
   *" fedora "*) FAMILY=fedora ;;
   *" debian "*|*" ubuntu "*) FAMILY=debian ;;
@@ -76,9 +79,9 @@ if [ -n "$FROM" ]; then
   [ -n "$PKG" ] || die "no $PATTERN in $FROM"
   if [ -f "$FROM/SHA256SUMS" ]; then (cd "$FROM" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch in $FROM"; fi
 else
-  say "Finding the ${VERSION:+$VERSION }release"
-  API=https://api.github.com/repos/$REPO/releases/${VERSION:+tags/v${VERSION#v}}
-  [ -n "$VERSION" ] || API=${API}latest
+  say "Finding the ${WANT:+v${WANT#v} }release"
+  API=https://api.github.com/repos/$REPO/releases/${WANT:+tags/v${WANT#v}}
+  [ -n "$WANT" ] || API=${API}latest
   fetch "$API" "$TMP/release.json"
   urls=$(grep -o '"browser_download_url": *"[^"]*"' "$TMP/release.json" | sed 's/.*"\(https[^"]*\)"/\1/')
   url=$(printf '%s\n' "$urls" | grep -E "$(printf '%s' "$PATTERN" | sed 's/\./\\./g; s/\*/.*/g')\$" | head -n 1)
