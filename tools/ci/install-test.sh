@@ -3,6 +3,7 @@
 # start the installed app, uninstall, and check it is gone. Run as root in the distro image.
 set -eu
 PKGS=${1:?usage: install-test.sh DIR-WITH-PACKAGES}
+FETCH=${FETCH:-curl}            # FETCH=wget: a machine with wget and no curl
 # shellcheck source=/dev/null
 . /etc/os-release
 # What a user's machine already has: curl (to run the installer), and for this test only a
@@ -10,8 +11,11 @@ PKGS=${1:?usage: install-test.sh DIR-WITH-PACKAGES}
 case " ${ID:-} ${ID_LIKE:-} " in
   *" arch "*)   pacman -Syu --noconfirm --needed curl gnome-keyring dbus >/dev/null ;;
   *" fedora "*) dnf install -y -q curl gnome-keyring dbus-daemon util-linux ;;
-  *)            apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates gnome-keyring dbus >/dev/null ;;
+  *)            apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$FETCH" ca-certificates gnome-keyring dbus >/dev/null ;;
 esac
+if [ "$FETCH" = wget ]; then
+  ! command -v curl >/dev/null || { echo "curl is present: this run would not test wget"; exit 1; }
+fi
 sh install.sh --from "$PKGS"
 sh install.sh --from "$PKGS"                 # a second run changes nothing and does not fail
 tools/ci/smoke.sh

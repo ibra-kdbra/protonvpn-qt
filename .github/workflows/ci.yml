@@ -47,6 +47,7 @@ jobs:
           - {name: Arch, image: 'archlinux:latest', pkg: package-arch}
           - {name: Manjaro, image: 'manjarolinux/base:latest', pkg: package-arch}
           - {name: Debian 13, image: 'debian:trixie', pkg: package-debian}
+          - {name: Debian 13 with wget only, image: 'debian:trixie', pkg: package-debian, fetch: wget}
           - {name: Ubuntu 24.04, image: 'ubuntu:24.04', pkg: package-debian}
           - {name: Ubuntu 26.04, image: 'ubuntu:26.04', pkg: package-debian}
           - {name: Fedora 44, image: 'fedora:44', pkg: package-fedora44}
@@ -63,6 +64,8 @@ jobs:
           name: ${{ matrix.pkg }}
           path: pkgs
       - name: install.sh, start, uninstall
+        env:
+          FETCH: ${{ matrix.fetch || 'curl' }}
         run: tools/ci/install-test.sh pkgs
 
   lint:
