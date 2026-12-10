@@ -99,8 +99,9 @@ def test_protocols_registered():
             pytest.skip("this Proton library has no create_registry; the protocols are checked elsewhere")
         known = {getattr(cls, "protocol", None) for cls in registry.iter(interface=__import__(
             "proton.vpn.connection", fromlist=["VPNConnection"]).VPNConnection)}
-    except Exception as e:                       # gi.repository.GLib.GError: no system D-Bus (a bare container)
-        if type(e).__name__ != "GError":
+    except Exception as e:     # no system D-Bus or NetworkManager (a bare container)
+        from gi.repository import GLib          # GLib.GError is named "Error" on some PyGObjects
+        if not isinstance(e, GLib.Error) and type(e).__name__ != "VPNConnectionError":
             raise
         pytest.skip(f"NetworkManager's D-Bus is not reachable: {e}")
     if not known - {None}:

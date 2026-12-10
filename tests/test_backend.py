@@ -1761,3 +1761,14 @@ def test_async_loop_runs_plain_functions_in_its_executor(backend):
     fut = backend._loop.submit(lambda x: (x * 2, threading.current_thread().name), 21)
     value, thread = fut.result(timeout=5)
     assert value == 42 and thread != "proton-asyncio" and thread != threading.main_thread().name
+
+
+def test_lazy_executor_name_is_resolved(backend, monkeypatch):
+    """What Python 3.15 + PySide6 6.11 leave behind: a lazy object where the class should be."""
+    import concurrent.futures as cf
+    monkeypatch.setitem(vars(cf), "ThreadPoolExecutor", object())
+    backend._bk.resolve_lazy_executor()
+    assert vars(cf)["ThreadPoolExecutor"] is backend._bk.ThreadPoolExecutor
+    loop = backend._bk.asyncio.new_event_loop()
+    loop.set_default_executor(backend._bk.ThreadPoolExecutor())     # asyncio's isinstance check passes
+    loop.close()

@@ -7,7 +7,7 @@ import signal
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QFileSystemWatcher, QUrl, Qt
+from PySide6.QtCore import QFileSystemWatcher, QMetaObject, QObject, QUrl, Qt
 from PySide6.QtGui import QAction, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
@@ -145,6 +145,18 @@ def apply_titlebar_colors(app, mode: str):
     app.setProperty("KDE_COLOR_SCHEME_PATH", str(path))
 
 
+_retired: list = []      # finished UIs, kept until the process exits (see the end of _run)
+
+
+def stop_animations(root: QObject):
+    """Stop every QML animation and timer under root, so the animation timer never writes to an
+    item after the window is gone."""
+    for obj in [root, *root.findChildren(QObject)]:
+        mo = obj.metaObject()
+        if mo.indexOfProperty("running") >= 0 and mo.indexOfMethod("stop()") >= 0:
+            QMetaObject.invokeMethod(obj, "stop")
+
+
 def main() -> int:
     from .guard import claim_single_instance, runtime_file
     lock = claim_single_instance()
@@ -238,12 +250,14 @@ def _run(show_request) -> int:
     code = app.exec()
     window.visibleChanged.disconnect(note_window)
     note_window(QUIT)           # a crash while tearing down is no reason for the guard to restart
-    # Tear down QML before the backend so bindings never see a dead `vpn` object.
-    del tray
+    # Never destroy the QML tree here: on Qt 6.8 (Debian 13) its animations kept writing to items
+    # being destroyed, whichever way it was deleted. Hide it, stop its animations, and keep it
+    # (and the backend its bindings read) alive; __main__ ends the process without a teardown.
+    watcher.fileChanged.disconnect(bring_up)
+    window.hide()
     for obj in engine.rootObjects():
-        obj.deleteLater()
-    app.processEvents()
-    del engine
+        stop_animations(obj)
+    _retired.append((engine, backend, tray, watcher, countries, translations))
     return code
 
 

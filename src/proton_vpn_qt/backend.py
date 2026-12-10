@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import inspect
-from concurrent.futures.thread import ThreadPoolExecutor   # the submodule: on Python 3.15 the package attribute can be an unresolved lazy import
+from concurrent.futures.thread import ThreadPoolExecutor   # the class itself, never a lazy name (below)
 import gc
 import threading
 import time
@@ -44,6 +44,15 @@ PROTOCOLS = [  # (settings value, label)
 ]
 
 
+def resolve_lazy_executor():
+    """Python 3.15 imports concurrent.futures' executors lazily, and once PySide6 6.11 is loaded,
+    reading `concurrent.futures.ThreadPoolExecutor` returns the unresolved lazy object instead of
+    the class (Fedora 45, Dec 2026). asyncio's set_default_executor then fails its isinstance
+    check and the whole backend thread dies. Put the real class back."""
+    if not isinstance(vars(concurrent.futures).get("ThreadPoolExecutor"), type):
+        concurrent.futures.ThreadPoolExecutor = ThreadPoolExecutor
+
+
 class AsyncLoop:
     """One asyncio loop on a daemon thread; submit() returns concurrent futures."""
 
@@ -54,6 +63,7 @@ class AsyncLoop:
 
     def _run(self):
         asyncio.set_event_loop(self.loop)
+        resolve_lazy_executor()
         self.loop.set_default_executor(ThreadPoolExecutor())
         self.loop.run_forever()
 

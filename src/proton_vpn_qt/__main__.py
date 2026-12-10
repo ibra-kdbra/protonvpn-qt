@@ -18,4 +18,12 @@ ProtonVPNAPI(ClientTypeMetadata(type="gui")).is_user_logged_in()
 
 from .app import main  # noqa: E402  (after the preload above, on purpose)
 
-sys.exit(main())
+code = main()
+# Leave without destroying Qt and QML objects: tearing them down on the way out segfaulted on
+# Qt 6.8, and the crash guard would then restart an app the user just quit.
+import logging  # noqa: E402
+
+logging.shutdown()
+sys.stdout.flush()
+sys.stderr.flush()
+os._exit(code)

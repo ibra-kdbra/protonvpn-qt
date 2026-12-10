@@ -14,6 +14,11 @@ test -f /usr/share/icons/hicolor/scalable/apps/proton-vpn-qt.svg
 # Service needs; no account or network involved).
 # Runs as a normal user: gnome-keyring refuses to start as root in a container.
 id smoke >/dev/null 2>&1 || useradd -m smoke
+if [ "$PY" != python3 ]; then
+  # Ubuntu 24.04: PySide6 lives in a venv; put it where the launcher looks (as the README says)
+  d=/home/smoke/.local/share/proton-vpn-qt
+  install -d -o smoke "$d" && ln -sfn "$(dirname "$(dirname "$PY")")" "$d/venv"
+fi
 # what logind provides on a desktop (Proton's libraries write there)
 U=$(id -u smoke); install -d -m700 -o smoke /run/user/$U
 rc=0

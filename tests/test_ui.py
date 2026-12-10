@@ -532,4 +532,6 @@ def test_direct_route_is_one_hop_and_chart_has_a_scale(ui):
 def test_degraded_link_tints_the_route(ui):
     m = ui.item("worldMap")
     assert m.property("health") == "degraded"
-    assert "checking the tunnel" in ui.item("failoverNote").property("latest")["text"]
+    latest = ui.item("failoverNote").property("latest")
+    latest = latest.toVariant() if hasattr(latest, "toVariant") else latest   # QJSValue on PySide 6.8
+    assert "checking the tunnel" in latest["text"]
