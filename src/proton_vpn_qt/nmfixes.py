@@ -27,7 +27,8 @@ def apply() -> bool:
     try:
         from proton.vpn.backend.networkmanager.core.nmclient import NMClient
         from proton.vpn.backend.networkmanager.protocol.openvpn.openvpn import OpenVPN
-    except ImportError:
+    except ImportError as exc:
+        logger.warning(f"nmfixes: Proton's NetworkManager modules moved ({exc}); OpenVPN fix not applied")
         return False
     if "start_connection_async" in OpenVPN.__dict__:
         return False                                   # Proton handles it in OpenVPN itself now

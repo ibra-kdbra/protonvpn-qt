@@ -48,14 +48,14 @@ def test_login_result():
 
 
 def test_refresher():
-    _has(VPNDataRefresher, "enable", "disable", "client_config",
-         "set_server_list_updated_callback", "set_server_loads_updated_callback")
+    _has(VPNDataRefresher, "enable", "disable", "client_config", "set_error_callback",
+         "force_refresh_certificate", "set_server_list_updated_callback", "set_server_loads_updated_callback")
     _async(VPNDataRefresher, "enable", "disable")
 
 
 def test_connector():
     _has(VPNConnector, "connect", "disconnect", "register", "current_state", "is_connection_active",
-         "get_vpn_server", "current_connection")
+         "get_vpn_server", "current_connection", "is_split_tunneling_available")
     _async(VPNConnector, "connect", "disconnect")
     params = inspect.signature(VPNConnector.connect).parameters
     assert "server" in params and "protocol" in params
@@ -96,7 +96,7 @@ def test_protocols_registered():
     try:
         registry = ProtonVPNAPI.create_registry() if hasattr(ProtonVPNAPI, "create_registry") else None
         if registry is None:
-            return
+            pytest.skip("this Proton library has no create_registry; the protocols are checked elsewhere")
         known = {getattr(cls, "protocol", None) for cls in registry.iter(interface=__import__(
             "proton.vpn.connection", fromlist=["VPNConnection"]).VPNConnection)}
     except Exception as e:                       # gi.repository.GLib.GError: no system D-Bus (a bare container)
@@ -171,3 +171,9 @@ if __name__ == "__main__":
                 failed += 1
                 print(f"FAIL  {name}: {exc}")
     sys.exit(1 if failed else 0)
+
+
+def test_openvpn_fix_still_has_what_it_patches():
+    """nmfixes calls self.nm_client.start_connection_async on Proton's OpenVPN class."""
+    from proton.vpn.backend.networkmanager.protocol.openvpn.openvpn import OpenVPN
+    assert any("nm_client" in vars(c) for c in OpenVPN.__mro__), "OpenVPN lost nm_client"

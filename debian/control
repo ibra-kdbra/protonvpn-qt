@@ -9,8 +9,8 @@ Rules-Requires-Root: no
 
 Package: proton-vpn-qt
 Architecture: all
-Depends: ${misc:Depends}, python3 (>= 3.11),
- python3-proton-vpn-api-core (>= 6.1), python3-proton-keyring-linux
+Depends: ${misc:Depends}, python3 (>= 3.12),
+ python3-proton-vpn-api-core (>= 6.1), python3-proton-vpn-api-core (<< 7), python3-proton-keyring-linux
 Recommends: python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets,
  python3-pyside6.qtqml, python3-pyside6.qtquick, python3-pyside6.qtsvg,
  qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts,

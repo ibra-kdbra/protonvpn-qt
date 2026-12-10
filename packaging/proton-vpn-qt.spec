@@ -12,7 +12,7 @@ BuildRequires:  python3-devel
 
 # Proton's own repo (protonvpn-stable-release) provides these. Fedora 44+ is needed: the repos for
 # Fedora 41-43 stop at api-core 0.46 / 4.18 / 5.8, older than the 6.x this app drives.
-Requires:       python3-proton-vpn-api-core >= 6.1
+Requires:       (python3-proton-vpn-api-core >= 6.1 with python3-proton-vpn-api-core < 7)
 Requires:       python3-proton-keyring-linux
 Requires:       python3-pyside6
 Requires:       qt6-qtdeclarative
