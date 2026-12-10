@@ -12,7 +12,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 12; Layout.rightMargin: 4; Layout.topMargin: 6
-        Text {
+        Text { textFormat: Text.PlainText
             text: qsTr("Profiles (%n)", "", vpn.profiles.length)
             color: Theme.textWeak
             font { family: Theme.fontFamily; pixelSize: Theme.body }
@@ -51,7 +51,7 @@ ColumnLayout {
                     width: 32; height: 32; radius: 8
                     color: Qt.alpha(row.modelData.color || Theme.primary, 0.22)
                     border.color: row.modelData.color || Theme.primary
-                    Text {
+                    Text { textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: (row.modelData.name || "?").charAt(0).toUpperCase()
                         color: row.modelData.color || Theme.primary
@@ -60,14 +60,14 @@ ColumnLayout {
                 }
                 Column {
                     Layout.fillWidth: true
-                    Text { text: row.modelData.name; color: Theme.textNorm; elide: Text.ElideRight; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.listTitle } }
-                    Text {
+                    Text { textFormat: Text.PlainText; text: row.modelData.name; color: Theme.textNorm; elide: Text.ElideRight; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.listTitle } }
+                    Text { textFormat: Text.PlainText
                         text: row.modelData.subtitle + (row.modelData.extra ? " · " + row.modelData.extra : "")
                         color: Theme.textWeak; elide: Text.ElideRight; width: parent.width
                         font { family: Theme.fontFamily; pixelSize: Theme.caption }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: row.hovered || row.visualFocus
                     text: qsTr("Connect")
                     color: Theme.textNorm
@@ -96,7 +96,7 @@ ColumnLayout {
             visible: plist.count === 0
             spacing: 10
             Icon { name: "Bookmark"; size: 24; color: Theme.textHint; anchors.horizontalCenter: parent.horizontalCenter }
-            Text {
+            Text { textFormat: Text.PlainText
                 width: parent.width
                 text: qsTr("Save the connections you use most — a country, a city, Secure Core or P2P — with their own protocol and NetShield.")
                 color: Theme.textHint

@@ -93,3 +93,19 @@ def test_motion_scale_reads_kde_and_env(tmp_path, monkeypatch):
     assert motion_scale() == 0.0
     monkeypatch.setenv("PROTON_VPN_QT_MOTION", "0.5")
     assert motion_scale() == 0.5
+
+
+def test_every_label_is_plain_text():
+    """Text and Label render HTML when a string starts with "<": an error or server name from
+    the network could then load an image outside the tunnel. Only the reset-password link is
+    rich, and its text is ours."""
+    import re
+    from pathlib import Path
+    qml = Path(__file__).resolve().parents[1] / "src/proton_vpn_qt/qml"
+    rich = []
+    for p in qml.rglob("*.qml"):
+        lines = p.read_text().split("\n")
+        for i, line in enumerate(lines):
+            if re.search(r"\b(Text|Label)\s*\{", line) and "Text.PlainText" not in "".join(lines[i:i + 4]):
+                rich.append(f"{p.name}:{i + 1}")
+    assert rich == ["LoginPage.qml:236"]

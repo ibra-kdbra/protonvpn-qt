@@ -155,7 +155,7 @@ Item {
                                 anchors.centerIn: parent
                                 spacing: 8
                                 Icon { name: modelData[1]; size: 16; color: pg.on ? Theme.textNorm : Theme.textWeak; anchors.verticalCenter: parent.verticalCenter }
-                                Text {
+                                Text { textFormat: Text.PlainText
                                     text: modelData[2]
                                     width: Math.min(implicitWidth, pg.width - 40)
                                     elide: Text.ElideRight
@@ -213,7 +213,7 @@ Item {
                         implicitHeight: 32
                         Accessible.name: modelData[1]
                         onClicked: countryList.tab = modelData[0]
-                        contentItem: Text {
+                        contentItem: Text { textFormat: Text.PlainText
                             id: lbl
                             text: modelData[1]
                             horizontalAlignment: Text.AlignHCenter
@@ -250,7 +250,7 @@ Item {
                 header: Column {
                     width: list.width
                     readonly property bool show: vpn.recents.length > 0 && countryList.tab === "all" && search.text === ""
-                    Text {
+                    Text { textFormat: Text.PlainText
                         visible: parent.show
                         text: qsTr("Recents (%n)", "", vpn.recents.length)
                         color: Theme.textWeak
@@ -275,14 +275,14 @@ Item {
                     Item { width: 1; height: 6; visible: parent.show }
                     RowLayout {
                         width: parent.width
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Countries (%n)", "", countryList.visibleCount)
                             color: Theme.textWeak
                             leftPadding: 12
                             font { family: Theme.fontFamily; pixelSize: Theme.body }
                             Layout.fillWidth: true
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Server load")
                             color: Theme.textHint
                             rightPadding: 8
@@ -356,7 +356,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: list.count === 0
                     text: vpn.busy ? qsTr("Loading servers…") : qsTr("No countries match.")
@@ -467,7 +467,7 @@ Item {
                         border.color: Theme.bgNorm; border.width: 1
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: home.wide
                     width: parent.width
                     text: w.label
@@ -478,7 +478,7 @@ Item {
                     color: Theme.textNorm
                     font { family: Theme.fontFamily; pixelSize: Theme.caption }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: home.wide && w.showsState
                     width: parent.width
                     text: w.shortState
@@ -577,7 +577,7 @@ Item {
                         anchors.fill: parent
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     objectName: "statusTitle"
                     text: home.otherVpn ? qsTr("%1 is connected").arg(vpn.otherVpn)
                         : home.ksBlocking ? qsTr("Internet blocked")
@@ -587,7 +587,7 @@ Item {
                     font { family: Theme.fontFamily; pixelSize: Theme.title; weight: Font.DemiBold }
                 }
             }
-            Text {
+            Text { textFormat: Text.PlainText
                 objectName: "statusLine"
                 Layout.alignment: Qt.AlignHCenter
                 Layout.maximumWidth: card.width
@@ -649,7 +649,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Icon { visible: failoverNote.latest === null; name: "ArrowsSwitch"; size: 14; color: Theme.textWeak; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             id: noteText
                             text: failoverNote.latest ? failoverNote.latest.time + "  " + failoverNote.latest.text
                                                       : failoverNote.parts.join(" · ")
@@ -680,12 +680,12 @@ Item {
                 }
                 contentItem: ColumnLayout {
                     spacing: 10
-                    Text {
+                    Text { textFormat: Text.PlainText
                         text: qsTr("Connection activity")
                         color: Theme.textNorm
                         font { family: Theme.fontFamily; pixelSize: Theme.bodyMedium; weight: Font.DemiBold }
                     }
-                    Text {
+                    Text { textFormat: Text.PlainText
                         visible: vpn.timeline.length === 0
                         text: qsTr("Nothing has happened since the app started.")
                         color: Theme.textHint
@@ -703,13 +703,13 @@ Item {
                                 width: 8; height: 8; radius: 4
                                 color: failoverNote.kindColor(modelData.kind)
                             }
-                            Text {
+                            Text { textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignTop
                                 text: modelData.time
                                 color: Theme.textHint
                                 font { family: Theme.fontFamily; pixelSize: Theme.body; features: { "tnum": 1 } }
                             }
-                            Text {
+                            Text { textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: modelData.text
                                 wrapMode: Text.Wrap
@@ -718,7 +718,7 @@ Item {
                             }
                         }
                     }
-                    Text {
+                    Text { textFormat: Text.PlainText
                         visible: failoverNote.parts.length > 0
                         Layout.fillWidth: true
                         Layout.topMargin: 4
@@ -753,7 +753,7 @@ Item {
                         border.color: Theme.bgNorm; border.width: 2
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     text: home.linked || home.st === "error" ? vpn.countryName(vpn.countryCode) : qsTr("Fastest country")
                     color: Theme.textNorm
                     font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.DemiBold }
@@ -764,7 +764,7 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 8
-                Text {
+                Text { textFormat: Text.PlainText
                     text: home.linked ? (vpn.secureCore ? qsTr("Via %1").arg(vpn.countryName(vpn.entryCountry)) + " · " + vpn.serverName
                                          : (vpn.cityName ? vpn.cityName + " · " : "") + vpn.serverName)
                         : vpn.isFree ? qsTr("Auto-selected from %n free countries", "", vpn.countryCount) : qsTr("The fastest server for your location")
@@ -832,10 +832,10 @@ Item {
                 Row {
                     anchors { left: parent.left; top: parent.top; margins: 10 }
                     spacing: 16
-                    Text { text: "↓ " + vpn.downRate; color: Theme.success; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
-                    Text { text: "↑ " + vpn.upRate; color: Theme.primary; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
+                    Text { textFormat: Text.PlainText; text: "↓ " + vpn.downRate; color: Theme.success; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
+                    Text { textFormat: Text.PlainText; text: "↑ " + vpn.upRate; color: Theme.primary; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
                 }
-                Text {   // the chart's scale: what its top line means
+                Text { textFormat: Text.PlainText;   // the chart's scale: what its top line means
                     objectName: "chartPeak"
                     anchors { right: parent.right; top: parent.top; margins: 10 }
                     visible: chart.peak > 1
@@ -906,10 +906,10 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         spacing: 4
-                        Text { text: label; color: Theme.textHint; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
+                        Text { textFormat: Text.PlainText; text: label; color: Theme.textHint; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
                         Row {
                             spacing: 8
-                            Text {
+                            Text { textFormat: Text.PlainText
                                 text: value || "—"
                                 color: Theme.textNorm
                                 font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold }

@@ -58,12 +58,12 @@ Item {
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: "ProtonVPN Qt"
                             color: Theme.textNorm
                             font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.Bold }
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Unofficial client")
                             color: Theme.textHint
                             font { family: Theme.fontFamily; pixelSize: Theme.caption }
@@ -78,18 +78,18 @@ Item {
                     // sign in
                     ColumnLayout {
                         spacing: 10
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Sign in")
                             color: Theme.textNorm
                             font { family: Theme.fontFamily; pixelSize: Theme.title; weight: Font.DemiBold }
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Enter your Proton Account details.")
                             color: Theme.textWeak
                             font { family: Theme.fontFamily; pixelSize: Theme.body }
                             Layout.bottomMargin: 14
                         }
-                        Text { text: qsTr("Email or username"); color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
+                        Text { textFormat: Text.PlainText; text: qsTr("Email or username"); color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
                         PTextField {
                             id: user
                             objectName: "userField"
@@ -98,7 +98,7 @@ Item {
                             enabled: !vpn.busy
                             onAccepted: pass.forceActiveFocus()
                         }
-                        Text { text: qsTr("Password"); color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption }
+                        Text { textFormat: Text.PlainText; text: qsTr("Password"); color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption }
                 Layout.topMargin: 4 }
                         PTextField {
                             id: pass
@@ -119,7 +119,7 @@ Item {
                                 background: Item { FocusRing { visible: reveal.visualFocus; gap: 0 } }
                             }
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             visible: page.message !== ""
                             text: page.message
                             color: Theme.danger
@@ -155,14 +155,14 @@ Item {
                             text: qsTr("Back")
                             onClicked: vpn.cancelTwoFactor()
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Two-factor authentication")
                             color: Theme.textNorm
                             font { family: Theme.fontFamily; pixelSize: Theme.title; weight: Font.DemiBold }
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: qsTr("Enter the 6-digit code from your authenticator app.")
                             color: Theme.textWeak
                             font { family: Theme.fontFamily; pixelSize: Theme.body }
@@ -205,7 +205,7 @@ Item {
                                         border.color: current ? Theme.borderFocus : Theme.borderWeak
                                         // 16px extra gap after the third box, like Windows
                                         transform: Translate { x: index >= 3 ? 16 : 0 }
-                                        Text {
+                                        Text { textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: codeInput.text.charAt(index)
                                             color: Theme.textNorm
@@ -216,7 +216,7 @@ Item {
                             }
                             MouseArea { anchors.fill: parent; onClicked: codeInput.forceActiveFocus() }
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             visible: page.message !== ""
                             text: page.message
                             color: Theme.danger
@@ -258,7 +258,7 @@ Item {
                 smooth: true
                 mipmap: true
             }
-            Text {
+            Text { textFormat: Text.PlainText
                 text: qsTr("An open-source Linux client for Proton VPN")
                 color: Theme.textNorm
                 font { family: Theme.fontFamily; pixelSize: Theme.titleLarge * 0.85; weight: Font.DemiBold }
@@ -290,7 +290,7 @@ Item {
                             sourceSize: Qt.size(48, 48)
                             anchors.verticalCenter: parent.verticalCenter
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: modelData[1]
                             color: Theme.textWeak
                             font { family: Theme.fontFamily; pixelSize: Theme.bodyMedium }

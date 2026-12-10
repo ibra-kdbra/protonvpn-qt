@@ -24,7 +24,7 @@ Popup {
         spacing: 10
         RowLayout {
             Layout.fillWidth: true
-            Text {
+            Text { textFormat: Text.PlainText
                 text: qsTr("Choose apps")
                 color: Theme.textNorm
                 font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.DemiBold }
@@ -73,8 +73,8 @@ Popup {
                     }
                     Column {
                         Layout.fillWidth: true
-                        Text { text: row.modelData.name; color: Theme.textNorm; elide: Text.ElideRight; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.body } }
-                        Text { text: row.modelData.path; color: Theme.textHint; elide: Text.ElideMiddle; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
+                        Text { textFormat: Text.PlainText; text: row.modelData.name; color: Theme.textNorm; elide: Text.ElideRight; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.body } }
+                        Text { textFormat: Text.PlainText; text: row.modelData.path; color: Theme.textHint; elide: Text.ElideMiddle; width: parent.width; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
                     }
                     Rectangle {
                         Layout.rightMargin: 8

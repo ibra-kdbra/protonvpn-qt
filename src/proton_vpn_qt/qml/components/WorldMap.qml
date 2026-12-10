@@ -413,13 +413,13 @@ Item {
                         anchors.centerIn: parent
                         spacing: 8
                         Flag { code: pin.modelData.code; width: 24; height: 16; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: pin.modelData.name
                             color: Theme.textNorm
                             font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold }
                             anchors.verticalCenter: parent.verticalCenter
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText
                             text: pin.modelData.upgradeRequired ? qsTr("Plus") : qsTr("Connect")
                             color: pin.modelData.upgradeRequired ? Theme.warning : Theme.link
                             font { family: Theme.fontFamily; pixelSize: Theme.body }

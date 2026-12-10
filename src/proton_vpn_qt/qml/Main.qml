@@ -62,14 +62,14 @@ ApplicationWindow {
                     source: assetsUrl + "/icons/proton-vpn-off.svg"
                     sourceSize: Qt.size(128, 128); width: 56; height: 56
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     width: parent.width
                     text: qsTr("Can't reach Proton")
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.textNorm
                     font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.DemiBold }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     objectName: "problemText"
                     width: parent.width
                     text: vpn.problem
@@ -78,7 +78,7 @@ ApplicationWindow {
                     color: Theme.textNorm
                     font { family: Theme.fontFamily; pixelSize: Theme.body }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     objectName: "problemStatus"
                     width: parent.width
                     text: (problem.secondsLeft < 0 ? qsTr("Trying again now…")
@@ -143,7 +143,7 @@ ApplicationWindow {
         opacity: text !== "" ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-        Text {
+        Text { textFormat: Text.PlainText
             id: msg
             anchors.centerIn: parent
             width: parent.width - 32

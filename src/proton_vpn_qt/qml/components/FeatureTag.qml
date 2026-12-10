@@ -14,7 +14,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 4
         Icon { name: iconName; size: 16; color: Theme.textWeak; anchors.verticalCenter: parent.verticalCenter }
-        Text {
+        Text { textFormat: Text.PlainText
             visible: label !== ""
             text: label
             color: Theme.textWeak

@@ -98,7 +98,7 @@ Item {
                 Row {
                     spacing: 6
                     width: parent.width
-                    Text {
+                    Text { textFormat: Text.PlainText
                         text: row.title
                         color: row.maintenance ? Theme.textHint : Theme.textNorm
                         font { family: Theme.fontFamily; pixelSize: Theme.listTitle }
@@ -114,7 +114,7 @@ Item {
                         Icon { visible: row.maintenance; name: "Wrench"; size: 14; color: Theme.textHint }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: row.subtitle !== ""
                     text: row.subtitle
                     color: Theme.textWeak
@@ -140,7 +140,7 @@ Item {
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: (main.containsMouse || row.activeFocus) && !row.maintenance
                     anchors.right: parent.right
                     anchors.rightMargin: 4

@@ -28,7 +28,7 @@ Popup {
     Overlay.modal: Rectangle { color: Theme.backdrop }
     background: Rectangle { radius: Theme.radius; color: Theme.bgNorm; border.color: Theme.borderNorm }
 
-    component Label_: Text {
+    component Label_: Text { textFormat: Text.PlainText
         color: Theme.textWeak
         font { family: Theme.fontFamily; pixelSize: Theme.caption }
         Layout.topMargin: 6
@@ -43,7 +43,7 @@ Popup {
 
     contentItem: ColumnLayout {
         spacing: 6
-        Text {
+        Text { textFormat: Text.PlainText
             text: ed.profile.id ? qsTr("Edit profile") : qsTr("New profile")
             color: Theme.textNorm
             font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.DemiBold }

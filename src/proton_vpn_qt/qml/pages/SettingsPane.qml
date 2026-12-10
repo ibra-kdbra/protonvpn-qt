@@ -22,7 +22,7 @@ Rectangle {
         id: header
         anchors { left: parent.left; right: parent.right; top: parent.top }
         anchors.leftMargin: 24; anchors.rightMargin: 8; anchors.topMargin: 20
-        Text {
+        Text { textFormat: Text.PlainText
             text: qsTr("Settings")
             color: Theme.textNorm
             font { family: Theme.fontFamily; pixelSize: Theme.subtitle; weight: Font.DemiBold }
@@ -39,7 +39,7 @@ Rectangle {
         }
     }
 
-    component SectionTitle: Text {
+    component SectionTitle: Text { textFormat: Text.PlainText
         color: Theme.textNorm
         font { family: Theme.fontFamily; pixelSize: Theme.bodyMedium; weight: Font.DemiBold }
         Layout.topMargin: 16
@@ -70,16 +70,16 @@ Rectangle {
                 spacing: 2
                 Row {
                     spacing: 8
-                    Text { text: c.title; color: Theme.textNorm; font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold } }
+                    Text { textFormat: Text.PlainText; text: c.title; color: Theme.textNorm; font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold } }
                     Rectangle {
                         visible: c.paid && vpn.isFree
                         width: plus.implicitWidth + 10; height: 18; radius: 4
                         color: Theme.interactionNorm
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { id: plus; anchors.centerIn: parent; text: "Plus"; color: Theme.textOnAccent; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
+                        Text { textFormat: Text.PlainText; id: plus; anchors.centerIn: parent; text: "Plus"; color: Theme.textOnAccent; font { family: Theme.fontFamily; pixelSize: Theme.caption; weight: Font.DemiBold } }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     visible: c.description !== ""
                     text: c.description
                     width: parent.width
@@ -113,7 +113,7 @@ Rectangle {
                 Accessible.checkable: true
                 Accessible.checked: b.on
                 onClicked: seg.picked(modelData[0])
-                contentItem: Text {
+                contentItem: Text { textFormat: Text.PlainText
                     id: t
                     text: modelData[1]
                     horizontalAlignment: Text.AlignHCenter
@@ -161,7 +161,7 @@ Rectangle {
                 Accessible.name: modelData[0]
                 onClicked: flick.contentY = Math.min(pane.sectionY(modelData[1]),
                                                      Math.max(0, flick.contentHeight - flick.height))
-                contentItem: Text {
+                contentItem: Text { textFormat: Text.PlainText
                     id: sbt
                     text: modelData[0]
                     horizontalAlignment: Text.AlignHCenter
@@ -214,7 +214,7 @@ Rectangle {
                     Rectangle {
                         width: 36; height: 36; radius: 18
                         color: Theme.interactionNorm
-                        Text {
+                        Text { textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: (vpn.accountName || "?").charAt(0).toUpperCase()
                             color: Theme.textOnAccent
@@ -223,8 +223,8 @@ Rectangle {
                     }
                     Column {
                         Layout.fillWidth: true
-                        Text { text: vpn.accountName; color: Theme.textNorm; font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold } }
-                        Text { text: vpn.planTitle; color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
+                        Text { textFormat: Text.PlainText; text: vpn.accountName; color: Theme.textNorm; font { family: Theme.fontFamily; pixelSize: Theme.body; weight: Font.DemiBold } }
+                        Text { textFormat: Text.PlainText; text: vpn.planTitle; color: Theme.textWeak; font { family: Theme.fontFamily; pixelSize: Theme.caption } }
                     }
                     PButton { kind: "secondary"; text: qsTr("Sign out"); onClicked: { pane.closeRequested(); vpn.logout() } }
                 }
@@ -358,7 +358,7 @@ Rectangle {
                                 source: "image://themeicon/" + (modelData.icon || "application-x-executable")
                                 sourceSize: Qt.size(44, 44)
                             }
-                            Text { text: modelData.name; color: Theme.textNorm; elide: Text.ElideRight; Layout.fillWidth: true; font { family: Theme.fontFamily; pixelSize: Theme.body } }
+                            Text { textFormat: Text.PlainText; text: modelData.name; color: Theme.textNorm; elide: Text.ElideRight; Layout.fillWidth: true; font { family: Theme.fontFamily; pixelSize: Theme.body } }
                             AbstractButton {
                                 id: removeApp
                                 width: 32; height: 32
@@ -379,7 +379,7 @@ Rectangle {
                     text: vpn.splitIps
                     onEditingFinished: vpn.setSplitIps(text)
                 }
-                Text {
+                Text { textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: qsTr("Restart an app after adding it so its traffic follows the new rule.")
                     color: Theme.textHint
@@ -537,7 +537,7 @@ Rectangle {
                 description: qsTr("Open the folder with the connection logs.")
                 onActivated: vpn.openLogs()
             }
-            Text {
+            Text { textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.topMargin: 12
                 text: vpn.versionInfo + "\n" + qsTr("Unofficial open-source client · GPL-3.0 · assets © Proton AG")
