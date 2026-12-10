@@ -15,7 +15,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QObject, Qt, QTimer, Signal, Slot
 
 from proton.vpn import logging
 from proton.vpn.connection import states
@@ -207,7 +207,9 @@ class VpnBackend(QObject):
         self._split_starting = False
 
         self._stateArrived.connect(self._on_state)
-        self._done.connect(lambda cb, fut: cb(fut))
+        # Always queued: a job that finished before _run attached its callback would otherwise
+        # run the callback inside the caller (e.g. retryStartup), before the caller is done.
+        self._done.connect(lambda cb, fut: cb(fut), Qt.ConnectionType.QueuedConnection)
         self._serversArrived.connect(self._refresh_servers)
         self._refreshError.connect(self._on_refresh_error)
         self._clock = QTimer(self, interval=1000, timeout=self.connectionChanged.emit)

@@ -1772,3 +1772,15 @@ def test_lazy_executor_name_is_resolved(backend, monkeypatch):
     loop = backend._bk.asyncio.new_event_loop()
     loop.set_default_executor(backend._bk.ThreadPoolExecutor())     # asyncio's isinstance check passes
     loop.close()
+
+
+def test_job_results_always_arrive_later_on_the_gui_thread(backend):
+    """A job already finished when _run attaches its callback must not run it inside the caller."""
+    import concurrent.futures as cf
+    done = cf.Future()
+    done.set_result(1)
+    backend._loop.submit = lambda fn, *a, **k: done
+    seen = []
+    backend._run(lambda: None, seen.append)
+    assert seen == []                                       # not inside _run
+    assert wait(lambda: seen == [done])
