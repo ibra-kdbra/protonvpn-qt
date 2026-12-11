@@ -33,3 +33,22 @@ jobs:
         env:
           FETCH: ${{ matrix.fetch || 'curl' }}
         run: tools/ci/install-test.sh --online
+
+  aur:
+    # what an Arch user does: clone the AUR package, makepkg -si (runs the tests), start the app
+    name: AUR install (Arch)
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - name: Prepare
+        run: pacman -Syu --noconfirm --needed base-devel git sudo gnome-keyring dbus
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: makepkg -si from the AUR
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          su builder -c 'cd ~ && git clone https://aur.archlinux.org/proton-vpn-qt.git && cd proton-vpn-qt && makepkg -si --noconfirm'
+          pacman -Q proton-vpn-qt
+      - name: Start the installed app
+        run: tools/ci/smoke.sh
