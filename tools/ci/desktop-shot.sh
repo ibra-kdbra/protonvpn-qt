@@ -46,7 +46,8 @@ case $DE in
     done
     [ -n "$sock" ] || { echo "gnome-shell did not start:"; tail -n 30 /tmp/de.log; } >>"$OUT/$DE.txt"
     export WAYLAND_DISPLAY="${sock##*/}" QT_QPA_PLATFORM=wayland
-    sleep 8
+    sleep 12
+    gnome-extensions info appindicatorsupport@rgcjonas.gmail.com >>"$OUT/$DE.txt" 2>&1 || true
     ;;
 esac
 # what Qt sees: is there a system tray here?
@@ -70,7 +71,7 @@ if [ "$DE" = xfce ]; then
 else
   DISPLAY_ENV="XDG_SESSION_TYPE=wayland"
 fi
-runuser -u demo -- env DE="$DE" OUT="$OUT" PY="$PY" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
+runuser -u demo -- env HOME=/home/demo DE="$DE" OUT="$OUT" PY="$PY" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
   timeout 150 dbus-run-session -- sh /tmp/session.sh || true
 cp "$OUT"/* "$RESULT"/ 2>/dev/null || true
 cat "$OUT/$DE.txt"
