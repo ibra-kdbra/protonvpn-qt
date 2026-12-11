@@ -23,6 +23,8 @@ jobs:
       - name: Prepare
         run: |
           S=""; [ "$(id -u)" = 0 ] || S=sudo
+          # the Ubuntu VM ships Microsoft's apt repository, which can refuse access and break apt
+          $S rm -f /etc/apt/sources.list.d/microsoft*
           $S apt-get update -qq && $S apt-get install -y -qq git curl ca-certificates procps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the released app with install.sh
