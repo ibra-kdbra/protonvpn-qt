@@ -16,6 +16,7 @@ case $DE in
   *) echo "unknown desktop $DE"; exit 2 ;;
 esac
 
+install -d -m 1777 /tmp/.X11-unix         # as on any real system: XWayland and Xvfb put sockets here
 id demo >/dev/null 2>&1 || useradd -m demo
 U=$(id -u demo)
 install -d -m700 -o demo "/run/user/$U"
