@@ -29,6 +29,7 @@ PY=python3
 [ -x /opt/proton-vpn-qt/venv/bin/python3 ] && PY=/opt/proton-vpn-qt/venv/bin/python3   # Ubuntu 24.04
 cat > /tmp/session.sh <<'EOS'
 set -u
+: >"$OUT/$DE.txt"
 echo "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
 case $DE in
   xfce)
@@ -36,9 +37,11 @@ case $DE in
     sleep 12
     ;;
   gnome)
-    gsettings set org.gnome.shell enabled-extensions "['appindicatorsupport@rgcjonas.gmail.com']"
+    gsettings set org.gnome.shell enabled-extensions "['appindicatorsupport@rgcjonas.gmail.com', 'ubuntu-appindicators@ubuntu.com']"
     gsettings set org.gnome.shell welcome-dialog-last-shown-version '99'
-    gnome-shell --headless --virtual-monitor 1280x800 --unsafe-mode >/tmp/de.log 2>&1 &
+    mode=""; [ -f /usr/share/gnome-shell/modes/ubuntu.json ] && mode="--mode=ubuntu"   # as Ubuntu's session starts it
+    # shellcheck disable=SC2086  # $mode is empty or one option
+    gnome-shell --headless --virtual-monitor 1280x800 --unsafe-mode $mode >/tmp/de.log 2>&1 &
     sock=""
     for _ in $(seq 1 60); do
       sock=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-*' -type s 2>/dev/null | head -n 1)
@@ -47,11 +50,11 @@ case $DE in
     [ -n "$sock" ] || { echo "gnome-shell did not start:"; tail -n 30 /tmp/de.log; } >>"$OUT/$DE.txt"
     export WAYLAND_DISPLAY="${sock##*/}" QT_QPA_PLATFORM=wayland
     sleep 12
-    gnome-extensions info appindicatorsupport@rgcjonas.gmail.com >>"$OUT/$DE.txt" 2>&1 || true
+    gnome-extensions list --enabled >>"$OUT/$DE.txt" 2>&1 || true
     ;;
 esac
 # what Qt sees: is there a system tray here?
-"$PY" -c 'from PySide6.QtWidgets import QApplication, QSystemTrayIcon as T; a = QApplication([]); print("tray available:", T.isSystemTrayAvailable()); print("platform:", a.platformName())' >"$OUT/$DE.txt" 2>&1
+"$PY" -c 'from PySide6.QtWidgets import QApplication, QSystemTrayIcon as T; a = QApplication([]); print("tray available:", T.isSystemTrayAvailable()); print("platform:", a.platformName())' >>"$OUT/$DE.txt" 2>&1
 proton-vpn-qt >/tmp/app.log 2>&1 &
 sleep 20
 if pgrep -u "$(id -u)" -f "[p]roton_vpn_qt" >/dev/null; then echo "app running: yes" >>"$OUT/$DE.txt"; else echo "app running: NO" >>"$OUT/$DE.txt"; fi
