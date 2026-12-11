@@ -2,7 +2,8 @@
 # Start the installed app inside a real desktop session and take a screenshot.
 #   desktop-shot.sh xfce   Xfce on a virtual X11 display (Xvfb), with its panel and tray
 #   desktop-shot.sh gnome  GNOME Shell on Wayland, headless, AppIndicator tray extension on
-# Debian 13, run as root after install.sh. Writes shots/<desktop>.png and shots/<desktop>.txt.
+# Run as root after install.sh: xfce in a Debian 13 container, gnome on a full Ubuntu VM (GNOME
+# Shell needs systemd-logind on a system bus, which containers lack). Writes shots/<desktop>.*
 set -eu
 DE=${1:?usage: desktop-shot.sh xfce|gnome}
 OUT=$PWD/shots
@@ -23,6 +24,8 @@ install -d -m700 -o demo "/run/user/$U"
 chmod 777 "$OUT"
 
 # Inside the session, as the user: keyring, desktop, then the app through its real launcher.
+PY=python3
+[ -x /opt/proton-vpn-qt/venv/bin/python3 ] && PY=/opt/proton-vpn-qt/venv/bin/python3   # Ubuntu 24.04
 cat > /tmp/session.sh <<'EOS'
 set -u
 echo "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
@@ -46,7 +49,7 @@ case $DE in
     ;;
 esac
 # what Qt sees: is there a system tray here?
-python3 -c 'from PySide6.QtWidgets import QApplication, QSystemTrayIcon as T; a = QApplication([]); print("tray available:", T.isSystemTrayAvailable()); print("platform:", a.platformName())' >"$OUT/$DE.txt" 2>&1
+"$PY" -c 'from PySide6.QtWidgets import QApplication, QSystemTrayIcon as T; a = QApplication([]); print("tray available:", T.isSystemTrayAvailable()); print("platform:", a.platformName())' >"$OUT/$DE.txt" 2>&1
 proton-vpn-qt >/tmp/app.log 2>&1 &
 sleep 20
 if pgrep -u "$(id -u)" -f "[p]roton_vpn_qt" >/dev/null; then echo "app running: yes" >>"$OUT/$DE.txt"; else echo "app running: NO" >>"$OUT/$DE.txt"; fi
@@ -66,7 +69,7 @@ if [ "$DE" = xfce ]; then
 else
   DISPLAY_ENV="XDG_SESSION_TYPE=wayland"
 fi
-runuser -u demo -- env DE="$DE" OUT="$OUT" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
+runuser -u demo -- env DE="$DE" OUT="$OUT" PY="$PY" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
   timeout 150 dbus-run-session -- sh /tmp/session.sh || true
 cat "$OUT/$DE.txt"
 test -s "$OUT/$DE.png" || { echo "no screenshot"; exit 1; }
