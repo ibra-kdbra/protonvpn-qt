@@ -33,10 +33,15 @@ case $DE in
   gnome)
     gsettings set org.gnome.shell enabled-extensions "['appindicatorsupport@rgcjonas.gmail.com']"
     gsettings set org.gnome.shell welcome-dialog-last-shown-version '99'
-    gnome-shell --headless --wayland --virtual-monitor 1280x800 --unsafe-mode >/tmp/de.log 2>&1 &
-    for _ in $(seq 1 30); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 1; done
-    export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland
-    sleep 5
+    gnome-shell --headless --virtual-monitor 1280x800 --unsafe-mode >/tmp/de.log 2>&1 &
+    sock=""
+    for _ in $(seq 1 60); do
+      sock=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-*' -type s 2>/dev/null | head -n 1)
+      [ -n "$sock" ] && break; sleep 1
+    done
+    [ -n "$sock" ] || { echo "gnome-shell did not start:"; tail -n 30 /tmp/de.log; } >>"$OUT/$DE.txt"
+    export WAYLAND_DISPLAY="${sock##*/}" QT_QPA_PLATFORM=wayland
+    sleep 8
     ;;
 esac
 # what Qt sees: is there a system tray here?
@@ -50,6 +55,7 @@ case $DE in
            --method org.gnome.Shell.Screenshot.Screenshot false false "$OUT/$DE.png" >>"$OUT/$DE.txt" 2>&1 ;;
 esac
 tail -n 15 /tmp/app.log >>"$OUT/$DE.txt"
+echo "--- desktop log ---" >>"$OUT/$DE.txt"; tail -n 20 /tmp/de.log >>"$OUT/$DE.txt"
 EOS
 
 if [ "$DE" = xfce ]; then
