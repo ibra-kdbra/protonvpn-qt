@@ -80,17 +80,16 @@ if [ -n "$FROM" ]; then
   if [ -f "$FROM/SHA256SUMS" ]; then (cd "$FROM" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch in $FROM"; fi
 else
   say "Finding the ${WANT:+v${WANT#v} }release"
-  API=https://api.github.com/repos/$REPO/releases/${WANT:+tags/v${WANT#v}}
-  [ -n "$WANT" ] || API=${API}latest
-  fetch "$API" "$TMP/release.json"
-  urls=$(grep -o '"browser_download_url": *"[^"]*"' "$TMP/release.json" | sed 's/.*"\(https[^"]*\)"/\1/')
-  url=$(printf '%s\n' "$urls" | grep -E "$(printf '%s' "$PATTERN" | sed 's/\./\\./g; s/\*/.*/g')\$" | head -n 1)
-  sums=$(printf '%s\n' "$urls" | grep '/SHA256SUMS$' | head -n 1)
-  if [ -z "$url" ] || [ -z "$sums" ]; then die "the release has no $PATTERN package or no SHA256SUMS"; fi
-  PKG=$TMP/$(basename "$url")
-  say "Downloading $(basename "$url")"
-  fetch "$url" "$PKG"
-  fetch "$sums" "$TMP/SHA256SUMS"
+  # Release files by URL, not through GitHub's API (60 anonymous requests an hour per address,
+  # shared on offices, carrier NAT and CI): SHA256SUMS names every file in the release.
+  if [ -n "$WANT" ]; then BASE=https://github.com/$REPO/releases/download/v${WANT#v}
+  else BASE=https://github.com/$REPO/releases/latest/download; fi
+  fetch "$BASE/SHA256SUMS" "$TMP/SHA256SUMS" || die "no ${WANT:+v${WANT#v} }release found"
+  name=$(awk '{print $2}' "$TMP/SHA256SUMS" | grep -E "^$(printf '%s' "$PATTERN" | sed 's/\./\\./g; s/\*/.*/g')\$" | head -n 1)
+  [ -n "$name" ] || die "the release has no $PATTERN package"
+  PKG=$TMP/$name
+  say "Downloading $name"
+  fetch "$BASE/$name" "$PKG"
   (cd "$TMP" && sha256sum --ignore-missing -c SHA256SUMS >/dev/null) || die "checksum mismatch: refusing to install"
 fi
 
