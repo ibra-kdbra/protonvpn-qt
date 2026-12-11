@@ -1672,6 +1672,8 @@ def test_timeline_tells_the_stall_and_recovery_story(watchdog):
     watchdog._watchdog_tick()
     FakeQProcess.instances[-1].finish(1)                     # second: same-server reconnect
     assert wait(lambda: "retry" in _kinds(watchdog), ms=10000)   # via the asyncio thread: slow under load
+    # the reconnect is queued: Proton reports "connected" only after it has started
+    assert wait(lambda: watchdog.connectionState == "connecting", ms=10000)
     watchdog._on_state(state("connected", conn=vpn_conn()))
     assert watchdog.timeline[0]["kind"] == "ok" and "AT#41" in watchdog.timeline[0]["text"]
     assert watchdog.linkHealth == "good"
