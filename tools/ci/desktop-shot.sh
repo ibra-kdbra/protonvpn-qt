@@ -6,8 +6,9 @@
 # Shell needs systemd-logind on a system bus, which containers lack). Writes shots/<desktop>.*
 set -eu
 DE=${1:?usage: desktop-shot.sh xfce|gnome}
-OUT=$PWD/shots
-mkdir -p "$OUT"
+RESULT=$PWD/shots
+OUT=/tmp/shots          # the session user cannot enter the runner's home; copied to RESULT at the end
+mkdir -p "$OUT" "$RESULT"
 export DEBIAN_FRONTEND=noninteractive
 common="dbus dbus-x11 gnome-keyring at-spi2-core fonts-noto-core"
 # shellcheck disable=SC2086  # $common is a list of package names, split on purpose
@@ -71,6 +72,7 @@ else
 fi
 runuser -u demo -- env DE="$DE" OUT="$OUT" PY="$PY" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
   timeout 150 dbus-run-session -- sh /tmp/session.sh || true
+cp "$OUT"/* "$RESULT"/ 2>/dev/null || true
 cat "$OUT/$DE.txt"
 test -s "$OUT/$DE.png" || { echo "no screenshot"; exit 1; }
 grep -q "app running: yes" "$OUT/$DE.txt" || { echo "the app did not stay up"; exit 1; }
