@@ -16,7 +16,7 @@ optdepends=('inter-font: the interface font (Noto Sans otherwise)'
             'gnome-shell-extension-appindicator: tray icon on GNOME')
 checkdepends=(python-pytest python-pyxdg qt6-tools)   # pyxdg: Proton then honours XDG_RUNTIME_DIR; qt6-tools: lrelease
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('2a94bccf6ee92389fdaec3979e340c08aca58ce1e0acc68fe9c08097896426af')
+sha256sums=('cabb80df173078b5dfe28f2f4a6ff9f42956e0dd8eea652fa17568277f260bba')
 
 check() {
   cd "$_repo-$pkgver"
