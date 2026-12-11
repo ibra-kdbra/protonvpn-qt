@@ -47,9 +47,16 @@ package manager. `sh install.sh --uninstall` removes it. Every
 [release](https://github.com/ibra-kdbra/protonvpn-qt/releases) also carries the packages for
 manual installation.
 
+On Arch Linux and its derivatives the package is also in the AUR as
+[`proton-vpn-qt`](https://aur.archlinux.org/packages/proton-vpn-qt):
+
+```shell
+yay -S proton-vpn-qt
+```
+
 | Distribution | Package | Proton's libraries from | Installation tested in CI |
 |---|---|---|---|
-| Arch Linux and derivatives | `.pkg.tar.zst` | Arch `extra` repository | Arch, Manjaro |
+| Arch Linux and derivatives | AUR `proton-vpn-qt`, `.pkg.tar.zst` | Arch `extra` repository | Arch, Manjaro |
 | Debian 13 | `.deb` | Proton's apt repository | Debian 13 |
 | Ubuntu 24.04 and later | `.deb`; PySide6 in `/opt/proton-vpn-qt/venv` where Ubuntu does not package it | Proton's apt repository | Ubuntu 24.04, 26.04 |
 | Fedora 44 and later | `.rpm` | Proton's rpm repository | Fedora 44, latest |
