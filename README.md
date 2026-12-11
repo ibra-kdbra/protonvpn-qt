@@ -82,6 +82,21 @@ required.
 Anonymised crash reporting to Proton is Proton's own setting and, as in the official
 application, enabled by default; it can be disabled under Settings.
 
+### Desktop environments
+
+The application runs on any Linux desktop, under Wayland or X11.
+
+| | KDE Plasma | GNOME | Xfce | Cinnamon, MATE, LXQt, Budgie | Tiling (Hyprland, Sway, i3) |
+|---|---|---|---|---|---|
+| Tested | daily use | Ubuntu 24.04, Wayland (CI) | Debian 13, X11 (CI) | not yet | not yet |
+| Tray icon | built in | with the AppIndicator extension, on by default in Ubuntu | built in | expected built in | needs a bar with a tray |
+| Title bar | in the application's colours | Qt's own (GNOME draws none for Wayland applications) | Xfce's | the desktop's | the compositor's |
+| Keyring | KWallet | GNOME Keyring | GNOME Keyring | GNOME Keyring | install and start `gnome-keyring` |
+
+Without a tray the application still works: closing its window quits it, and the VPN stays
+connected. On Arch, native Wayland needs `qt6-wayland`; without it the application runs through
+XWayland. The Desktops workflow repeats the GNOME and Xfce sessions after every release.
+
 ## Known issues
 
 Some GLib and libnm releases (GLib 2.90, libnm 1.58) abort inside libnm while it reads

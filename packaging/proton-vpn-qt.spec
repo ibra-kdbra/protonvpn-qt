@@ -1,7 +1,7 @@
 # Build from the repo: rpmbuild -bb --build-in-place packaging/proton-vpn-qt.spec
 # (CI does exactly this); for a release tarball use Source0 below.
 Name:           proton-vpn-qt
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        ProtonVPN Qt: an unofficial Qt client for Proton VPN
 License:        GPL-3.0-or-later
@@ -51,5 +51,9 @@ install -Dm644 src/proton_vpn_qt/assets/icons/app.svg %{buildroot}%{_datadir}/ic
 %{_datadir}/icons/hicolor/scalable/apps/proton-vpn-qt.svg
 
 %changelog
+* Fri Dec 11 2026 ibra-kdbra <135609275+ibra-kdbra@users.noreply.github.com> - 0.1.1-1
+- Installer: release files by URL; os-release read without overwriting options
+- Packaging: Qt SVG dependency on Arch; tests isolated from the build environment
+
 * Tue Dec 08 2026 ibra-kdbra <135609275+ibra-kdbra@users.noreply.github.com> - 0.1.0-1
 - First packaged release
