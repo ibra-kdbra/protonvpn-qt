@@ -2,7 +2,7 @@
 # (the release / AUR recipe is PKGBUILD)
 pkgname=proton-vpn-qt
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="ProtonVPN Qt: an unofficial Qt client for Proton VPN, on Proton's own Linux libraries"
 arch=(any)
 url="https://github.com/ibra-kdbra/protonvpn-qt"
@@ -10,7 +10,7 @@ license=(GPL-3.0-or-later)
 depends=('python>=3.12' pyside6 'python-proton-vpn-api-core>=6.1' 'python-proton-vpn-api-core<7' python-proton-keyring-linux)
 optdepends=('inter-font: the interface font (Noto Sans otherwise)'
             'proton-vpn-daemon: split tunneling')
-checkdepends=(python-pytest)
+checkdepends=(python-pytest python-pyxdg)   # pyxdg: Proton's libraries then honour XDG_RUNTIME_DIR in check()
 source=()
 sha256sums=()
 
