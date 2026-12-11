@@ -1,0 +1,67 @@
+#!/bin/sh
+# Start the installed app inside a real desktop session and take a screenshot.
+#   desktop-shot.sh xfce   Xfce on a virtual X11 display (Xvfb), with its panel and tray
+#   desktop-shot.sh gnome  GNOME Shell on Wayland, headless, AppIndicator tray extension on
+# Debian 13, run as root after install.sh. Writes shots/<desktop>.png and shots/<desktop>.txt.
+set -eu
+DE=${1:?usage: desktop-shot.sh xfce|gnome}
+OUT=$PWD/shots
+mkdir -p "$OUT"
+export DEBIAN_FRONTEND=noninteractive
+common="dbus dbus-x11 gnome-keyring at-spi2-core fonts-noto-core"
+# shellcheck disable=SC2086  # $common is a list of package names, split on purpose
+case $DE in
+  xfce)  apt-get install -y -qq $common xvfb xfce4 xfce4-panel imagemagick >/dev/null ;;
+  gnome) apt-get install -y -qq $common gnome-shell gnome-shell-extension-appindicator qt6-wayland >/dev/null ;;
+  *) echo "unknown desktop $DE"; exit 2 ;;
+esac
+
+id demo >/dev/null 2>&1 || useradd -m demo
+U=$(id -u demo)
+install -d -m700 -o demo "/run/user/$U"
+chmod 777 "$OUT"
+
+# Inside the session, as the user: keyring, desktop, then the app through its real launcher.
+cat > /tmp/session.sh <<'EOS'
+set -u
+echo "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+case $DE in
+  xfce)
+    startxfce4 >/tmp/de.log 2>&1 &
+    sleep 12
+    ;;
+  gnome)
+    gsettings set org.gnome.shell enabled-extensions "['appindicatorsupport@rgcjonas.gmail.com']"
+    gsettings set org.gnome.shell welcome-dialog-last-shown-version '99'
+    gnome-shell --headless --wayland --virtual-monitor 1280x800 --unsafe-mode >/tmp/de.log 2>&1 &
+    for _ in $(seq 1 30); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 1; done
+    export WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland
+    sleep 5
+    ;;
+esac
+# what Qt sees: is there a system tray here?
+python3 -c 'from PySide6.QtWidgets import QApplication, QSystemTrayIcon as T; a = QApplication([]); print("tray available:", T.isSystemTrayAvailable()); print("platform:", a.platformName())' >"$OUT/$DE.txt" 2>&1
+proton-vpn-qt >/tmp/app.log 2>&1 &
+sleep 20
+if pgrep -u "$(id -u)" -f "[p]roton_vpn_qt" >/dev/null; then echo "app running: yes" >>"$OUT/$DE.txt"; else echo "app running: NO" >>"$OUT/$DE.txt"; fi
+case $DE in
+  xfce)  import -window root "$OUT/$DE.png" ;;
+  gnome) gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot \
+           --method org.gnome.Shell.Screenshot.Screenshot false false "$OUT/$DE.png" >>"$OUT/$DE.txt" 2>&1 ;;
+esac
+tail -n 15 /tmp/app.log >>"$OUT/$DE.txt"
+EOS
+
+if [ "$DE" = xfce ]; then
+  Xvfb :99 -screen 0 1280x800x24 -ac >/dev/null 2>&1 &
+  sleep 2
+  DISPLAY_ENV="DISPLAY=:99"
+else
+  DISPLAY_ENV="XDG_SESSION_TYPE=wayland"
+fi
+runuser -u demo -- env DE="$DE" OUT="$OUT" XDG_RUNTIME_DIR="/run/user/$U" $DISPLAY_ENV \
+  timeout 150 dbus-run-session -- sh /tmp/session.sh || true
+cat "$OUT/$DE.txt"
+test -s "$OUT/$DE.png" || { echo "no screenshot"; exit 1; }
+grep -q "app running: yes" "$OUT/$DE.txt" || { echo "the app did not stay up"; exit 1; }
+echo "desktop-shot ok: $DE"
