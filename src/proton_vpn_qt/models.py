@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import locale
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from PySide6.QtCore import (QAbstractListModel, QByteArray, QModelIndex, QSortFilterProxyModel,
                             Qt, Property, Signal, Slot)
@@ -48,9 +48,17 @@ def _coord(server, attr: str):
         return None
 
 
-def _mean(servers, attr) -> float:
-    vals = [v for v in (_coord(s, attr) for s in servers) if v is not None]
-    return sum(vals) / len(vals) if vals else 0.0
+def _anchor(servers) -> tuple[float, float]:
+    """Where a country's pin goes: the server location most of its servers share, a real city
+    in that country (smart-routing servers carry the coordinates of the country they serve).
+    An average of the cities can fall in another country: Canada's Vancouver..Montreal
+    averaged to the US Midwest, so the map lit up the US."""
+    points = Counter((_coord(s, "latitude"), _coord(s, "longitude")) for s in servers)
+    points.pop((None, None), None)
+    if not points:
+        return 0.0, 0.0
+    (lat, lon), _ = points.most_common(1)[0]
+    return lat or 0.0, lon or 0.0
 
 
 class _RoleModel(QAbstractListModel):
@@ -116,6 +124,7 @@ class CountryModel(_RoleModel):
             feats = {f for s in servers for f in s.features}
             free = any(s.tier == TierEnum.FREE for s in regular)
             avail = [s for s in regular if s.enabled and s.tier <= user_tier]
+            anchor = _anchor(regular or servers)
             name = _country_name(cc)
             self._names[cc] = name
             rows.append({
@@ -130,8 +139,7 @@ class CountryModel(_RoleModel):
                 "p2p": F.P2P in feats, "tor": F.TOR in feats, "streaming": F.STREAMING in feats,
                 "secureCore": F.SECURE_CORE in feats,
                 "smartRouting": any(s.host_country for s in regular),
-                "lat": _mean(regular or servers, "latitude"),
-                "lon": _mean(regular or servers, "longitude"),
+                "lat": anchor[0], "lon": anchor[1],
             })
         rows.sort(key=lambda r: (0 if (free_user and r["free"]) else 1, sort_key(r["name"])))
         self.serverCount = len(server_list.logicals)

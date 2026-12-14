@@ -75,3 +75,20 @@ def test_coordinates_from_exit_location():
     old = types.SimpleNamespace(_data={}, latitude=46.9, longitude=7.4)
     assert (_coord(new, "latitude"), _coord(new, "longitude")) == (48.2, 16.4)
     assert (_coord(old, "latitude"), _coord(old, "longitude")) == (46.9, 7.4)
+
+
+def test_country_pin_is_a_real_server_city_not_an_average():
+    """Canada's cities averaged to (45.6, -89.1): the US Midwest, so the map lit up the US."""
+    import types
+    from proton_vpn_qt.mapgeo import outline
+    from proton_vpn_qt.models import _anchor
+
+    def srv(lat, lon):
+        return types.SimpleNamespace(_data={}, latitude=lat, longitude=lon)
+    vancouver, calgary, montreal, toronto = (49.28, -123.12), (51.05, -114.07), (45.50, -73.57), (43.65, -79.38)
+    servers = [srv(*vancouver)] * 4 + [srv(*calgary)] * 2 + [srv(*montreal)] * 5 + [srv(*toronto)] * 6
+    assert _anchor(servers) == toronto
+    mean = (sum(s.latitude for s in servers) / len(servers), sum(s.longitude for s in servers) / len(servers))
+    chicago = outline(41.88, -87.63)
+    assert outline(*mean) == chicago                          # the old pin: inside the US
+    assert outline(*_anchor(servers)) not in ("", chicago)     # the new one: Canada
