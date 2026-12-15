@@ -5,10 +5,12 @@
 Opens the real QML (sample data from tools/preview.py; no account, no VPN) in a 1280x800 window on
 the current display, then runs each scenario for a few seconds and records when every frame
 reaches the screen. Per scenario it reports the median, 95th and 99th percentile frame interval,
-the longest one, and the share of janky frames (an interval longer than 1.5 refresh periods).
+the longest one, the share of janky frames (an interval longer than 1.5 refresh periods), and the
+CPU the process spent per frame (stable even when other work slows the machine down).
 Run it on a real desktop: under QT_QPA_PLATFORM=offscreen the numbers mean little.
 """
 import json
+import time
 import statistics
 import sys
 from pathlib import Path
@@ -95,6 +97,7 @@ def main():
     def run_once(name, seconds, step, every_ms):
         QTest.qWait(400)                              # let the previous scenario settle
         stamps.clear()
+        cpu0 = time.process_time()                    # all of this process's threads (GUI + render)
         start = clock.elapsed()
         n = 0
         while clock.elapsed() - start < seconds * 1000:
@@ -102,7 +105,12 @@ def main():
                 step(n)
                 n += 1
             QTest.qWait(4)
-        results.append(summarise(name, list(stamps), refresh))
+        res = summarise(name, list(stamps), refresh)
+        if len(stamps) > 1:
+            # CPU the app spends per frame: unlike frame intervals, a busy machine barely moves it
+            res["cpu_ms_per_frame"] = round(1000 * (time.process_time() - cpu0) / len(stamps), 2)
+        res["cpu_pct"] = round(100 * (time.process_time() - cpu0) / seconds, 1)   # of one core
+        results.append(res)
         print(results[-1], flush=True)
 
     QTest.qWait(1500)                                 # first layout, tile loading
