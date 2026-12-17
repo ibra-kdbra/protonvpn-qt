@@ -281,22 +281,28 @@ Item {
                     startX: arc.ax; startY: arc.ay
                     PathQuad { x: arc.bx; y: arc.by; controlX: (arc.ax + arc.bx) / 2; controlY: Math.min(arc.ay, arc.by) - arc.lift }
                 }
+                // own Shape: the moving dashes are re-tessellated each frame, the solid arc
+                // (curve renderer, gradient) is not
+                Shape {
+                    anchors.fill: parent
+                    visible: flow.running
                 ShapePath {   // traffic flowing toward you
                     id: flow
+                    readonly property bool running: root.state_ === "connected" && root.flowing && !Theme.reducedMotion
                     strokeWidth: 2.5
                     capStyle: ShapePath.FlatCap
                     fillColor: "transparent"
-                    strokeColor: root.state_ === "connected" && root.flowing && !Theme.reducedMotion
-                                 ? Qt.alpha(Theme.textNorm, 0.55) : "transparent"
+                    strokeColor: Qt.alpha(Theme.textNorm, 0.55)
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [1.5, 7]
                     startX: arc.ax; startY: arc.ay
                     PathQuad { x: arc.bx; y: arc.by; controlX: (arc.ax + arc.bx) / 2; controlY: Math.min(arc.ay, arc.by) - arc.lift }
                     NumberAnimation on dashOffset {
-                        running: root.state_ === "connected" && root.flowing && !Theme.reducedMotion
+                        running: flow.running
                         loops: Animation.Infinite
                         from: 0; to: 8.5; duration: Theme.ms(900)
                     }
+                }
                 }
                 opacity: 0
                 NumberAnimation on opacity { from: 0; to: 1; duration: Theme.ms(600); running: true }
