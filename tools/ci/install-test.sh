@@ -32,8 +32,9 @@ if [ "$PKGS" = --online ]; then installer --uninstall; else sh install.sh --unin
 [ ! -e /opt/proton-vpn-qt ] || { echo "/opt/proton-vpn-qt left behind"; exit 1; }
 left=$(ls -d /usr/lib/python3*/*-packages/proton_vpn_qt /usr/lib64/python3*/*-packages/proton_vpn_qt 2>/dev/null || true)
 [ -z "$left" ] || { echo "left behind: $left"; exit 1; }
-if [ "$PKGS" != --online ]; then
-  # this checkout's installer against the latest published release, over the internet
+if [ "$PKGS" != --online ] && [ "${GITHUB_REF_TYPE:-}" != tag ]; then
+  # this checkout's installer against the latest published release, over the internet (not in a
+  # release run: that release is the previous one until this one is published; published.yml checks it)
   sh install.sh
   command -v proton-vpn-qt >/dev/null || { echo "download install did not install"; exit 1; }
   sh install.sh --uninstall
