@@ -531,7 +531,7 @@ Rectangle {
                 ].join("\n")
             }
             LinkCard { iconName: "InfoCircle"; title: qsTr("Support center"); url: "https://protonvpn.com/support" }
-            LinkCard { iconName: "Lightbulb"; title: qsTr("Report an issue"); url: "https://protonvpn.com/support-form" }
+            LinkCard { iconName: "Lightbulb"; title: qsTr("Report an issue"); url: "https://github.com/ibra-kdbra/protonvpn-qt/issues" }   // this app's bugs go to its own tracker, not Proton
             LinkCard {
                 iconName: "Sliders"; title: qsTr("Debug logs")
                 description: qsTr("Open the folder with the connection logs.")
