@@ -104,7 +104,7 @@ class DemoBackend(QObject):
         self.countries, self.cities = CountryModel(self), CityModel(self)
         self.sl = fake_server_list()
         self.countries.load(self.sl, TierEnum.PLUS)
-        self._phase = {"login": "login", "twofa": "twofa", "problem": "problem"}.get(state, "ready")
+        self._phase = {"login": "login", "twofa": "twofa", "verify": "verify", "problem": "problem"}.get(state, "ready")
         self._other = "Windscribe" if state == "othervpn" else ""
         self._sc = state == "securecore"
         self._health = "degraded" if state == "degraded" else "good"
@@ -235,7 +235,7 @@ class DemoBackend(QObject):
     def showCities(self, cc):
         self.cities.load(self.sl, TierEnum.PLUS, cc)
 
-    for _n in ("quickConnect", "disconnect", "logout", "clearError", "cancelTwoFactor", "openLogs",
+    for _n in ("quickConnect", "disconnect", "logout", "clearError", "cancelTwoFactor", "openVerification", "continueVerification", "cancelVerification", "openLogs",
                "retryStartup", "connectAnother", "retrySame"):
         locals()[_n] = _rec(_n)
     for _n in ("connectCountry", "connectServer", "connectSecureCore", "submitTwoFactor", "connectProfile",
@@ -304,7 +304,7 @@ def main():
         if not eng.rootObjects():
             print(f"{state}: QML failed to load"); app.exit(1); return
         win = eng.rootObjects()[0]
-        if state in ("login", "twofa", "arabic-login"):
+        if state in ("login", "twofa", "verify", "arabic-login"):
             win.setWidth(1016); win.setHeight(659)
         elif state == "narrow":
             win.setWidth(820); win.setHeight(700)

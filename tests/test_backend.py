@@ -289,6 +289,51 @@ def test_login_2fa_then_code(signed_out):
     assert b._api_fake.twofa_calls == ["000000", "123456"]
 
 
+def test_login_human_verification_in_browser(signed_out, monkeypatch):
+    """api-core 7: a CAPTCHA/email check comes back as a result, not an error. The app opens the
+    page, then sends the verification: on a new login when not authenticated, else on its own."""
+    from PySide6.QtGui import QDesktopServices
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: opened.append(url.toString()))
+    b = signed_out
+    hv = NS(url="https://verify.proton.me/?methods=captcha", token="t", token_type="captcha")
+    b._api_fake.login_result = NS(success=False, authenticated=False, twofa_required=False,
+                                  human_verification_required=True, human_verification=hv)
+    b.login("alice", "pw")
+    assert wait(lambda: b.phase == "verify")
+    assert opened == [hv.url] and b._failed == []
+    b._api_fake.login_result = NS(success=True, twofa_required=False)
+    b.continueVerification()
+    assert wait(lambda: b.phase == "ready")
+    assert b._api_fake.login_calls == [("alice", "pw"), ("alice", "pw", hv)] and b._pending is None
+
+
+def test_human_verification_when_authenticated_then_2fa(signed_out, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: None)
+    b = signed_out
+    hv = NS(url="https://verify.proton.me/", token="t", token_type="ownership-email")
+    b._api_fake.login_result = NS(success=False, authenticated=True, twofa_required=False,
+                                  human_verification_required=True, human_verification=hv)
+    b.login("alice", "pw")
+    assert wait(lambda: b.phase == "verify")
+    b._api_fake.login_result = NS(success=False, twofa_required=True)
+    b.continueVerification()
+    assert wait(lambda: b.phase == "twofa")
+    assert b._api_fake.hv_submits == [hv] and len(b._api_fake.login_calls) == 1
+
+
+def test_refused_verification_goes_back_to_sign_in(signed_out, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: None)
+    b = signed_out
+    b._api_fake.login_result = NS(success=False, authenticated=False, twofa_required=False,
+                                  human_verification_required=True, human_verification=None)
+    b.login("alice", "pw")
+    assert wait(lambda: b._failed == ["The verification was not accepted. Sign in again."])
+    assert b.phase == "login" and b._pending is None
+
+
 def test_2fa_api_error(signed_out):
     b = signed_out
     b._api_fake.twofa_exc = RuntimeError("expired")

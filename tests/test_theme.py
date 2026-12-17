@@ -107,5 +107,5 @@ def test_every_label_is_plain_text():
         lines = p.read_text().split("\n")
         for i, line in enumerate(lines):
             if re.search(r"\b(Text|Label)\s*\{", line) and "Text.PlainText" not in "".join(lines[i:i + 4]):
-                rich.append(f"{p.name}:{i + 1}")
-    assert rich == ["LoginPage.qml:236"]
+                rich.append((p.name, "reset-password" in "".join(lines[i:i + 2])))
+    assert rich == [("LoginPage.qml", True)]

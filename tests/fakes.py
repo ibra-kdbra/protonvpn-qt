@@ -153,6 +153,7 @@ class FakeAPI:
         self.login_result = NS(success=True, twofa_required=False)
         self.login_exc = None
         self.twofa_calls = []
+        self.hv_submits = []
         self.twofa_result = NS(success=True)
         self.twofa_exc = None
         self.logouts = 0
@@ -176,10 +177,16 @@ class FakeAPI:
             raise self.save_exc
         self.saved.append(settings)
 
-    async def login(self, username, password):
-        self.login_calls.append((username, password))
+    async def login(self, username, password, human_verification=None):
+        self.login_calls.append((username, password) + ((human_verification,) if human_verification else ()))
         if self.login_exc:
             raise self.login_exc
+        if self.login_result.success and not self.login_result.twofa_required:
+            self.logged_in = self.vpn_session_loaded = True
+        return self.login_result
+
+    async def submit_human_verification(self, human_verification):
+        self.hv_submits.append(human_verification)
         if self.login_result.success and not self.login_result.twofa_required:
             self.logged_in = self.vpn_session_loaded = True
         return self.login_result

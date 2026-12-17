@@ -73,7 +73,7 @@ Item {
 
                 StackLayout {
                     Layout.fillWidth: true
-                    currentIndex: vpn.phase === "twofa" ? 1 : 0
+                    currentIndex: vpn.phase === "twofa" ? 1 : vpn.phase === "verify" ? 2 : 0
 
                     // sign in
                     ColumnLayout {
@@ -229,6 +229,58 @@ Item {
                             text: vpn.busy ? qsTr("Authenticating…") : qsTr("Authenticate")
                             enabled: !vpn.busy && codeRow.code().length === 6
                             onClicked: vpn.submitTwoFactor(codeRow.code())
+                        }
+                    }
+
+                    // human verification (CAPTCHA or an email/SMS code), done in the browser
+                    ColumnLayout {
+                        objectName: "verifyStep"
+                        spacing: 10
+                        PButton {
+                            kind: "ghost"
+                            iconName: "ArrowLeft"
+                            text: qsTr("Back")
+                            onClicked: vpn.cancelVerification()
+                        }
+                        Text { textFormat: Text.PlainText
+                            text: qsTr("Verify it's you")
+                            color: Theme.textNorm
+                            font { family: Theme.fontFamily; pixelSize: Theme.title; weight: Font.DemiBold }
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                        }
+                        Text { textFormat: Text.PlainText
+                            text: qsTr("Proton asks for a quick check. Complete it in the browser page that opened, then continue here.")
+                            color: Theme.textWeak
+                            font { family: Theme.fontFamily; pixelSize: Theme.body }
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 10
+                        }
+                        Text { textFormat: Text.PlainText
+                            visible: page.message !== ""
+                            text: page.message
+                            color: Theme.danger
+                            wrapMode: Text.WordWrap
+                            Layout.fillWidth: true
+                            font { family: Theme.fontFamily; pixelSize: Theme.caption }
+                        }
+                        PButton {
+                            objectName: "continueVerification"
+                            Layout.fillWidth: true
+                            Layout.topMargin: 14
+                            large: true
+                            focus: vpn.phase === "verify"
+                            text: vpn.busy ? qsTr("Signing in…") : qsTr("Continue")
+                            enabled: !vpn.busy
+                            onClicked: { page.message = ""; vpn.continueVerification() }
+                        }
+                        PButton {
+                            Layout.fillWidth: true
+                            kind: "secondary"
+                            large: true
+                            text: qsTr("Open the page again")
+                            onClicked: vpn.openVerification()
                         }
                     }
                 }

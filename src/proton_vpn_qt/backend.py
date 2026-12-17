@@ -133,7 +133,7 @@ class Superseded(Exception):
 
 class VpnBackend(QObject):
     # ── signals to QML ──
-    phaseChanged = Signal()          # starting | login | twofa | ready
+    phaseChanged = Signal()          # starting | login | twofa | verify | ready
     busyChanged = Signal()
     errorChanged = Signal()
     connectionChanged = Signal()
@@ -164,6 +164,7 @@ class VpnBackend(QObject):
         self._api: ProtonVPNAPI | None = None
         self._connector = None
         self._phase = "starting"
+        self._pending = None     # (user, password, (verification, authenticated) | None) while signing in
         self._busy = False
         self._error = ""
         self._settings = None
@@ -481,11 +482,16 @@ class VpnBackend(QObject):
     @Slot(str, str)
     def login(self, username: str, password: str):
         self._set_busy(True)
+        self._pending = (username.strip(), password, None)
         self._run(self._api.login, self._after_login, username.strip(), password)
 
     def _after_login(self, fut):
         self._set_busy(False)
         exc = fut.exception()
+        if exc:
+            self._pending = None
+            if self._phase == "verify":
+                self._set_phase("login")
         if isinstance(exc, ValueError):
             self.loginFailed.emit(tr("Enter a valid Proton username or email."))
             return
@@ -493,12 +499,51 @@ class VpnBackend(QObject):
             self.loginFailed.emit(self._describe(exc))
             return
         res = fut.result()
+        hv = getattr(res, "human_verification", None)
+        if getattr(res, "human_verification_required", False):   # api-core 7+: a CAPTCHA or email/SMS code
+            if hv is None:                                       # the last one expired or was refused
+                self._pending = None
+                self._set_phase("login")
+                self.loginFailed.emit(tr("The verification was not accepted. Sign in again."))
+                return
+            self._pending = self._pending[:2] + ((hv, res.authenticated),)
+            self._set_phase("verify")
+            self.openVerification()
+            return
+        self._pending = None
         if res.twofa_required:
             self._set_phase("twofa")
         elif res.success:
             self._enter_ready()
         else:
             self.loginFailed.emit(tr("Incorrect login credentials. Please try again."))
+
+    @Slot()
+    def openVerification(self):
+        """Proton's verification page (https only, checked by api-core) in the user's browser."""
+        if self._pending and self._pending[2]:
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            QDesktopServices.openUrl(QUrl(self._pending[2][0].url))
+
+    @Slot()
+    def continueVerification(self):
+        """After the user completed the verification in the browser: send it, then carry on
+        like a login (2FA may follow)."""
+        if not (self._pending and self._pending[2]):
+            return
+        user, password, (hv, authenticated) = self._pending
+        self._set_busy(True)
+        if authenticated:   # the API holds the session until it gets the verification
+            self._run(self._api.submit_human_verification, self._after_login, hv)
+        else:
+            self._run(self._api.login, self._after_login, user, password, hv)
+
+    @Slot()
+    def cancelVerification(self):
+        held = self._pending and self._pending[2] and self._pending[2][1]
+        self._pending = None
+        self.logout() if held else self._set_phase("login")
 
     @Slot(str)
     def submitTwoFactor(self, code: str):
