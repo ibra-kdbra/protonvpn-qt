@@ -1,7 +1,7 @@
 # Package from this checkout:  cd packaging && makepkg -si -p PKGBUILD.local
 # (the release / AUR recipe is PKGBUILD)
 pkgname=proton-vpn-qt
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="ProtonVPN Qt (protonvpn-qt): unofficial Qt client for Proton VPN, built on Proton's own Linux libraries (not the CLI)"
 arch=(any)

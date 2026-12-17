@@ -1,3 +1,12 @@
+proton-vpn-qt (0.1.2) unstable; urgency=medium
+
+  * Works with Proton's api-core 7; sign-in finishes a CAPTCHA or email check in the browser.
+  * Map: a country's pin sits on one of its server cities (Canada no longer lit the US).
+  * Map: the flowing route dashes cost a quarter less CPU per frame.
+  * Settings: Report an issue opens this app's GitHub issues.
+
+ -- ibra-kdbra <135609275+ibra-kdbra@users.noreply.github.com>  Thu, 17 Dec 2026 12:00:00 +0300
+
 proton-vpn-qt (0.1.1) unstable; urgency=medium
 
   * Installer: release files by URL; os-release read without overwriting options.
